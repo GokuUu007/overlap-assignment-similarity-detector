@@ -61,8 +61,14 @@ The comparison pipeline is implemented as three pure TypeScript modules inside `
    public client-side settings; never put a Supabase service-role key in a `VITE_` variable.
 
    In Supabase Auth settings, configure the site URL and redirect URLs for your local and deployed
-   app (for local development, `http://localhost:3000`). Email confirmation can be enabled in the
-   project settings; when enabled, users must confirm their email before signing in.
+   app (for local development, `http://localhost:3000`; production:
+   `https://overlap-assignment-similarity-detec.vercel.app`). Email confirmation can be enabled in
+   the project settings; when enabled, users must confirm their email before signing in.
+
+   For the Vercel deployment, add both variables under **Project Settings → Environment Variables**
+   for Production, Preview, and Development, then redeploy. Vercel reads `VITE_` variables at build
+   time, so changing them does not update an existing deployment. Keep `.env.local` local and never
+   commit a Supabase service-role key.
 
 4. **Run the development server**
    ```bash
