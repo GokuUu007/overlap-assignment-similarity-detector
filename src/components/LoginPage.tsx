@@ -6,7 +6,9 @@ interface LoginPageProps {
   onLogin: (email: string, password: string, rememberMe: boolean) => Promise<void>;
   onSignUp: (email: string, password: string, fullName: string) => Promise<void>;
   onPasswordReset: (email: string) => Promise<void>;
+  onResendConfirmation: (email: string) => Promise<void>;
   authError: string;
+  showResendConfirmation: boolean;
   configured: boolean;
 }
 
@@ -14,7 +16,9 @@ export function LoginPage({
   onLogin,
   onSignUp,
   onPasswordReset,
+  onResendConfirmation,
   authError,
+  showResendConfirmation,
   configured,
 }: LoginPageProps) {
   const [email, setEmail] = useState('');
@@ -75,6 +79,25 @@ export function LoginPage({
       setNotice('If an account exists for this email, a password reset link is on its way.');
     } catch (resetError) {
       setError(resetError instanceof Error ? resetError.message : 'Unable to send a password reset email.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    setError('');
+    setNotice('');
+    const normalizedEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError('Enter your email address first so we can send a fresh confirmation link.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await onResendConfirmation(normalizedEmail);
+      setNotice('A fresh confirmation link is on its way. Open the newest email to confirm your account.');
+    } catch (resendError) {
+      setError(resendError instanceof Error ? resendError.message : 'Unable to resend the confirmation email.');
     } finally {
       setLoading(false);
     }
@@ -178,6 +201,16 @@ export function LoginPage({
               <div role="alert" className="mb-5 rounded-xl border border-[#F1D7D7] bg-[#FFF8F8] px-3.5 py-3 text-[12.5px] text-[#A63D3D]">
                 {authError}
               </div>
+            )}
+            {showResendConfirmation && (
+              <button
+                type="button"
+                onClick={handleResendConfirmation}
+                disabled={loading || !configured}
+                className="mb-5 text-[12.5px] font-semibold text-[#7150CF] hover:text-[#5638B3] disabled:opacity-50"
+              >
+                Resend confirmation email
+              </button>
             )}
 
             <form onSubmit={handleSubmit} noValidate>

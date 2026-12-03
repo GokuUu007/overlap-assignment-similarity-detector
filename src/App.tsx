@@ -27,6 +27,12 @@ import { ProfileModal } from './components/ProfileModal';
 import { supabase, setRememberSession } from './lib/supabase';
 import type { User } from '@supabase/supabase-js';
 
+const authRedirectUrl =
+  import.meta.env.VITE_AUTH_REDIRECT_URL ||
+  (import.meta.env.DEV
+    ? 'https://overlap-assignment-similarity-detec.vercel.app'
+    : window.location.origin);
+
 const PAGE_COPY: Record<WorkspaceTab, { title: string; subtitle: string }> = {
   overview: {
     title: 'Your workspace, at a glance',
@@ -60,6 +66,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState('');
+  const [showResendConfirmation, setShowResendConfirmation] = useState(false);
   const [datasets, setDatasets] = useState<AssignmentDataset[]>([]);
   const [activeDatasetId, setActiveDatasetId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('review');
@@ -86,6 +93,29 @@ export default function App() {
   const [howItWorksOpen, setHowItWorksOpen] = useState<boolean>(false);
   const [profileOpen, setProfileOpen] = useState<boolean>(false);
 
+  useEffect(() => {
+    setDatasets([]);
+    setActiveDatasetId('');
+    setReviewedByDataset({});
+    setFilterTab('all');
+    setSearchQuery('');
+    setSortField('similarity');
+    setSortDirection('desc');
+    setSelectedPairId(null);
+    setExcludedExpanded(false);
+    setReviewThreshold(40);
+    setMinWordThreshold(30);
+    setBoilerplateEnabled(false);
+    setBoilerplateText('');
+    setActiveTab('review');
+    setMobileNavOpen(false);
+    setNewComparisonOpen(false);
+    setSettingsOpen(false);
+    setHowItWorksOpen(false);
+    setProfileOpen(false);
+    setAuthError('');
+  }, [user?.id]);
+
   const activeDataset = useMemo(
     () => datasets.find((d) => d.id === activeDatasetId) ?? EMPTY_DATASET,
     [datasets, activeDatasetId]
@@ -111,6 +141,7 @@ export default function App() {
           : callbackParams.get('error_description')?.replace(/\\+/g, ' ') ||
             'Authentication could not be completed. Request a new email link and try again.';
       setAuthError(message);
+      setShowResendConfirmation(callbackError === 'otp_expired');
       window.history.replaceState(
         window.history.state,
         document.title,
@@ -232,6 +263,37 @@ export default function App() {
     setActiveTab('review');
   };
 
+  const handleDeleteSubmission = (submissionId: string) => {
+    const deletedPairIds = new Set(
+      allPairs
+        .filter(
+          (pair) =>
+            pair.submissionA.id === submissionId || pair.submissionB.id === submissionId
+        )
+        .map((pair) => pair.id)
+    );
+
+    setDatasets((prev) =>
+      prev.map((dataset) =>
+        dataset.id === activeDataset.id
+          ? {
+              ...dataset,
+              submissions: dataset.submissions.filter(
+                (submission) => submission.id !== submissionId
+              ),
+            }
+          : dataset
+      )
+    );
+    setReviewedByDataset((prev) => ({
+      ...prev,
+      [activeDataset.id]: (prev[activeDataset.id] ?? []).filter(
+        (pairId) => !deletedPairIds.has(pairId)
+      ),
+    }));
+    setSelectedPairId(null);
+  };
+
   const handleToggleReviewed = (pairId: string) => {
     setReviewedByDataset((prev) => {
       const current = new Set(prev[activeDataset.id] ?? []);
@@ -272,7 +334,7 @@ export default function App() {
         data: { full_name: fullName },
         // Send confirmation links back to this app so Supabase can complete
         // the auth callback on the correct local or deployed origin.
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: authRedirectUrl,
       },
     });
     if (error) throw error;
@@ -283,9 +345,21 @@ export default function App() {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       // Recovery links return to the app root; the Supabase client consumes
       // the recovery tokens and PASSWORD_RECOVERY opens the password form.
-      redirectTo: window.location.origin,
+      redirectTo: authRedirectUrl,
     });
     if (error) throw error;
+  };
+
+  const handleResendConfirmation = async (email: string) => {
+    if (!supabase) throw new Error('Supabase is not configured. Add its URL and anon key to your environment.');
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: authRedirectUrl },
+    });
+    if (error) throw error;
+    setAuthError('');
+    setShowResendConfirmation(false);
   };
 
   const handleLogout = async () => {
@@ -318,7 +392,9 @@ export default function App() {
         onLogin={handleLogin}
         onSignUp={handleSignUp}
         onPasswordReset={handlePasswordReset}
+        onResendConfirmation={handleResendConfirmation}
         authError={authError}
+        showResendConfirmation={showResendConfirmation}
         configured={Boolean(supabase)}
       />
     );
@@ -443,6 +519,7 @@ export default function App() {
               reviewThreshold={reviewThreshold}
               onOpenImportModal={() => setNewComparisonOpen(true)}
               onInspectPair={handleInspectPairFromSubmissions}
+              onDeleteSubmission={handleDeleteSubmission}
             />
           )}
 

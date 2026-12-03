@@ -6,6 +6,7 @@ import {
   X,
   ArrowUpRight,
   AlertCircle,
+  Trash2,
 } from 'lucide-react';
 import type { ComparisonPair, TriagedSubmission } from '../types/similarity';
 import { getInitials } from '../lib/similarity/triage';
@@ -18,6 +19,7 @@ interface SubmissionsViewProps {
   reviewThreshold: number;
   onOpenImportModal: () => void;
   onInspectPair: (pairId: string) => void;
+  onDeleteSubmission: (submissionId: string) => void;
 }
 
 type SubmissionFilter = 'all' | 'valid' | 'excluded';
@@ -30,6 +32,7 @@ export function SubmissionsView({
   reviewThreshold,
   onOpenImportModal,
   onInspectPair,
+  onDeleteSubmission,
 }: SubmissionsViewProps) {
   const [filter, setFilter] = useState<SubmissionFilter>('all');
   const [query, setQuery] = useState('');
@@ -86,6 +89,18 @@ export function SubmissionsView({
       )
       .slice(0, 5);
   }, [pairs, previewSubmission]);
+
+  const handleDeleteSubmission = (submission: TriagedSubmission) => {
+    if (
+      !window.confirm(
+        `Delete "${submission.filename}" from this comparison? Its related results will be removed.`
+      )
+    ) {
+      return;
+    }
+    onDeleteSubmission(submission.id);
+    if (previewId === submission.id) setPreviewId(null);
+  };
 
   return (
     <section aria-label="Submissions list" className="space-y-4">
@@ -179,75 +194,88 @@ export function SubmissionsView({
               const isExcluded = sub.status !== 'valid';
 
               return (
-                <button
+                <div
                   key={sub.id}
-                  type="button"
-                  onClick={() => setPreviewId(sub.id)}
-                  className="w-full text-left px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FAF9FE] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7C5CE6]"
+                  className="px-6 py-4 flex items-center gap-3 hover:bg-[#FAF9FE] transition-colors"
                 >
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                        isExcluded
-                          ? 'bg-[#F4F4F7] text-[#8F92A1]'
-                          : 'bg-[#F3EFFD] text-[#7C5CE6]'
-                      }`}
-                    >
+                  <button
+                    type="button"
+                    onClick={() => setPreviewId(sub.id)}
+                    className="min-w-0 flex-1 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7C5CE6]"
+                  >
+                    <div className="flex items-center gap-4 min-w-0">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                          isExcluded
+                            ? 'bg-[#F4F4F7] text-[#8F92A1]'
+                            : 'bg-[#F3EFFD] text-[#7C5CE6]'
+                        }`}
+                      >
+                        {isExcluded ? (
+                          <AlertCircle className="w-[18px] h-[18px]" />
+                        ) : (
+                          <FileText className="w-[18px] h-[18px]" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[14.5px] font-semibold text-[#18181B] truncate">
+                          {sub.studentName}
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-[#71717A] tabular-nums">
+                          <span>
+                            {sub.wordCount} {sub.wordCount === 1 ? 'word' : 'words'}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{sub.fileType}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono text-[11.5px] text-[#8F92A1]">
+                            {sub.filename}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-4 shrink-0 self-start sm:self-center">
+                      {!isExcluded && topPair && (
+                        <span className="text-[12px] text-[#71717A] tabular-nums hidden md:inline">
+                          Peak overlap:{' '}
+                          <strong
+                            className={
+                              topPair.similarityScore >= reviewThreshold
+                                ? 'text-[#C25A1A] font-semibold'
+                                : 'text-[#3F3F46] font-medium'
+                            }
+                          >
+                            {topPair.similarityScore}%
+                          </strong>
+                        </span>
+                      )}
+
                       {isExcluded ? (
-                        <AlertCircle className="w-[18px] h-[18px]" />
+                        <span className="text-[12px] font-medium px-2.5 py-1 rounded-lg bg-[#FEF5E7] text-[#B45309] whitespace-nowrap">
+                          {sub.status === 'empty'
+                            ? 'Excluded · Empty'
+                            : sub.status === 'too_short'
+                              ? `Excluded · <${minWordThreshold}w`
+                              : 'Excluded · Unsupported'}
+                        </span>
                       ) : (
-                        <FileText className="w-[18px] h-[18px]" />
+                        <span className="text-[12px] font-medium px-2.5 py-1 rounded-lg bg-[#EAF7EF] text-[#15803D] whitespace-nowrap">
+                          Analyzed
+                        </span>
                       )}
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-[14.5px] font-semibold text-[#18181B] truncate">
-                        {sub.studentName}
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-[#71717A] tabular-nums">
-                        <span>
-                          {sub.wordCount} {sub.wordCount === 1 ? 'word' : 'words'}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{sub.fileType}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono text-[11.5px] text-[#8F92A1]">
-                          {sub.filename}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-4 shrink-0 self-start sm:self-center">
-                    {!isExcluded && topPair && (
-                      <span className="text-[12px] text-[#71717A] tabular-nums hidden md:inline">
-                        Peak overlap:{' '}
-                        <strong
-                          className={
-                            topPair.similarityScore >= reviewThreshold
-                              ? 'text-[#C25A1A] font-semibold'
-                              : 'text-[#3F3F46] font-medium'
-                          }
-                        >
-                          {topPair.similarityScore}%
-                        </strong>
-                      </span>
-                    )}
-
-                    {isExcluded ? (
-                      <span className="text-[12px] font-medium px-2.5 py-1 rounded-lg bg-[#FEF5E7] text-[#B45309] whitespace-nowrap">
-                        {sub.status === 'empty'
-                          ? 'Excluded · Empty'
-                          : sub.status === 'too_short'
-                            ? `Excluded · <${minWordThreshold}w`
-                            : 'Excluded · Unsupported'}
-                      </span>
-                    ) : (
-                      <span className="text-[12px] font-medium px-2.5 py-1 rounded-lg bg-[#EAF7EF] text-[#15803D] whitespace-nowrap">
-                        Analyzed
-                      </span>
-                    )}
-                  </div>
-                </button>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSubmission(sub)}
+                    aria-label={`Delete ${sub.filename}`}
+                    title="Delete submission"
+                    className="shrink-0 p-2 rounded-lg text-[#8F92A1] hover:text-[#B42318] hover:bg-[#FEF3F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B42318] transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
               );
             })
           )}

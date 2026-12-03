@@ -1,0 +1,197 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 3042 >>
+stream
+q 0.965 0.953 0.992 rg 0 674 612 118 re f Q
+q 0.455 0.337 0.820 rg 0 788 612 4 re f Q
+BT /F2 9.0 Tf 0.400 0.290 0.750 rg 54 759 Td (OVERLAP  /  EDUCATOR GUIDE) Tj ET
+BT /F2 25.0 Tf 0.100 0.090 0.160 rg 54 722 Td (App overview) Tj ET
+BT /F1 10.5 Tf 0.400 0.400 0.460 rg 55 699 Td (A practical guide to the educator workspace) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 648 Td (What the app does) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 630 Td (Overlap helps educators review textual overlap among student submissions. It imports files) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 617 Td (in the browser, compares eligible submissions, ranks pairs, and shows shared passages side) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 604 Td (by side.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 586 Td (The comparison is deterministic: the same inputs and settings produce the same scores. It) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 573 Td (is designed to support careful review, not make misconduct decisions.) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 551 Td (A typical workflow) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 533 Td (- Sign in or create an account. Email confirmation and password recovery use Supabase) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 520 Td (  Auth.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 502 Td (- Create a comparison and choose a local folder, PDF files, or text files.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 484 Td (- Review excluded files, ranked pairs, matching passages, and summary metrics.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 466 Td (- Mark pairs reviewed, remove unwanted submissions, then export a CSV or print a summary.) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 444 Td (Private, local analysis) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 426 Td (Submission files and extracted text are processed in the browser; the app does not upload) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 413 Td (assignment contents to Supabase. Supabase is used for authentication and profile metadata.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 395 Td (Imported comparisons and review settings are held in app memory, not saved as a persistent) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 382 Td (scan history. Reloading the page clears them. They are also cleared when the signed-in) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 369 Td (account changes.) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 347 Td (Use human judgment) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 329 Td (Shared wording can come from prompts, citations, common sources, or legitimate) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 316 Td (collaboration. Treat scores and highlights as context for a human review, never as a) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 303 Td (verdict.) Tj ET
+q 0.88 0.87 0.91 RG 54 42 m 558 42 l S Q
+BT /F1 8.0 Tf 0.480 0.480 0.530 rg 54 25 Td (Overlap Assignment Similarity Detector  |  App guide  |  December 2026) Tj ET
+BT /F2 8.0 Tf 0.400 0.290 0.750 rg 526 25 Td (1 / 4) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 3864 >>
+stream
+q 0.965 0.953 0.992 rg 0 674 612 118 re f Q
+q 0.455 0.337 0.820 rg 0 788 612 4 re f Q
+BT /F2 9.0 Tf 0.400 0.290 0.750 rg 54 759 Td (OVERLAP  /  EDUCATOR GUIDE) Tj ET
+BT /F2 25.0 Tf 0.100 0.090 0.160 rg 54 722 Td (Import and analysis) Tj ET
+BT /F1 10.5 Tf 0.400 0.400 0.460 rg 55 699 Td (What is compared and how the score is calculated) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 648 Td (Supported files and limits) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 630 Td (The current importer accepts PDF \(.pdf\) and plain-text \(.txt\) submissions. Choose a folder,) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 617 Td (multiple PDFs, or multiple text files. Each import is limited to 60 files and 5 MB per) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 604 Td (file.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 586 Td (PDF text is extracted locally with PDF.js. Image-only/scanned PDFs may contain no) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 573 Td (extractable text; this app does not run OCR. Unsupported files are listed as excluded.) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 551 Td (Automatic triage) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 533 Td (Empty files, unsupported or unreadable files, and submissions below the minimum word) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 520 Td (threshold are kept out of pair scoring. The default minimum is 30 words; Settings lets you) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 507 Td (choose 10 to 100 words in steps of five.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 489 Td (Excluded entries show a reason, such as empty, too short, unsupported, or unreadable. The) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 476 Td (threshold can be adjusted to include shorter text, but very short comparisons can be) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 463 Td (unreliable.) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 441 Td (Similarity algorithm) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 423 Td (The engine tokenizes words, normalizes them to lowercase, and forms overlapping 5-word) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 410 Td (shingles. It compares unique shingle sets using Jaccard similarity: shared shingles divided) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 397 Td (by all distinct shingles across the two submissions.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 379 Td (If prompt stripping is enabled, shingles found in the supplied assignment prompt/template) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 366 Td (are ignored. Shingles crossing a blank-paragraph break are not counted. Scores are rounded) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 353 Td (to whole percentages.) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 331 Td (Passage highlights and score bands) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 313 Td (Matching shingles are grouped into passages and aligned to the original text offsets. Very) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 300 Td (short shared clusters \(under eight words\) are not shown as passages. Selecting a match) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 287 Td (jumps to the corresponding location in both text panes.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 269 Td (The review threshold defaults to 40% and can be set from 10% to 90% in steps of five. Pairs) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 256 Td (at or above it are flagged. High overlap is at least the greater of 70% or 20 points above) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 243 Td (the chosen threshold; the remaining flagged pairs are medium. Scores below threshold are) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 230 Td (low.) Tj ET
+q 0.88 0.87 0.91 RG 54 42 m 558 42 l S Q
+BT /F1 8.0 Tf 0.480 0.480 0.530 rg 54 25 Td (Overlap Assignment Similarity Detector  |  App guide  |  December 2026) Tj ET
+BT /F2 8.0 Tf 0.400 0.290 0.750 rg 526 25 Td (2 / 4) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 3573 >>
+stream
+q 0.965 0.953 0.992 rg 0 674 612 118 re f Q
+q 0.455 0.337 0.820 rg 0 788 612 4 re f Q
+BT /F2 9.0 Tf 0.400 0.290 0.750 rg 54 759 Td (OVERLAP  /  EDUCATOR GUIDE) Tj ET
+BT /F2 25.0 Tf 0.100 0.090 0.160 rg 54 722 Td (Review and reporting) Tj ET
+BT /F1 10.5 Tf 0.400 0.400 0.460 rg 55 699 Td (Tools for inspecting, organizing, and exporting results) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 648 Td (Overview and review workspace) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 630 Td (The workspace summarizes total submissions, pairs compared, flagged pairs, and excluded) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 617 Td (files. The review queue can show all pairs, pairs needing review, or pairs already) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 604 Td (reviewed.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 586 Td (Search narrows pairs by student name. Sort by similarity, matched words, or student name,) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 573 Td (and choose ascending or descending order. Selecting a pair opens two synchronized text) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 560 Td (panes with clickable shared passages.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 542 Td (Mark a pair reviewed after inspection. The review threshold changes which pairs are) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 529 Td (flagged; it does not change their underlying similarity score.) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 507 Td (Submissions) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 489 Td (The Submissions view separates all, analyzed, and excluded entries. Search by student or) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 476 Td (filename, open a submission preview, and inspect its readable text and related comparison) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 463 Td (pairs.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 445 Td (Use the trash icon to delete a submission from the active comparison. The app asks for) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 432 Td (confirmation, then removes its related pairs and review marks and recalculates the metrics.) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 410 Td (Settings) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 392 Td (Set the review threshold and minimum word count. Prompt stripping can be switched on and) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 379 Td (supplied with text to ignore shared assignment boilerplate.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 361 Td (Changing the minimum word count can move entries between excluded and analyzed; changing) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 348 Td (the review threshold only changes flags and severity bands.) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 326 Td (Reports) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 308 Td (The Reports page shows high/medium/low score distribution and review progress. Export) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 295 Td (downloads all ranked pairs as CSV with student/file names, score, matched-word and passage) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 282 Td (counts, flag, and review status.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 264 Td (Original submission prose is not included in the CSV. The app also offers a print summary) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 251 Td (and a print action for the side-by-side comparison.) Tj ET
+q 0.88 0.87 0.91 RG 54 42 m 558 42 l S Q
+BT /F1 8.0 Tf 0.480 0.480 0.530 rg 54 25 Td (Overlap Assignment Similarity Detector  |  App guide  |  December 2026) Tj ET
+BT /F2 8.0 Tf 0.400 0.290 0.750 rg 526 25 Td (3 / 4) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 12 0 R >>
+endobj
+12 0 obj
+<< /Length 3258 >>
+stream
+q 0.965 0.953 0.992 rg 0 674 612 118 re f Q
+q 0.455 0.337 0.820 rg 0 788 612 4 re f Q
+BT /F2 9.0 Tf 0.400 0.290 0.750 rg 54 759 Td (OVERLAP  /  EDUCATOR GUIDE) Tj ET
+BT /F2 25.0 Tf 0.100 0.090 0.160 rg 54 722 Td (Accounts, limits, and sanity check) Tj ET
+BT /F1 10.5 Tf 0.400 0.400 0.460 rg 55 699 Td (Important operating notes and checks performed) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 648 Td (Account features) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 630 Td (Users can sign in, create an account, request a password reset, and resend an expired) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 617 Td (confirmation email. Remember me selects persistent or browser-session auth storage.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 599 Td (The profile panel lets users update their display name and password. Email changes are) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 586 Td (managed through Supabase Auth.) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 564 Td (Current limitations) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 546 Td (The engine detects exact/near-exact wording overlap, not paraphrased ideas or semantic) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 533 Td (similarity. It does not search the web or an institution-wide database.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 515 Td (Comparison data is transient in browser memory and is lost on reload. The application does) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 502 Td (not currently provide persistent scan history.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 484 Td (The current code supports PDF and TXT only, with a 60-file and 5 MB-per-file limit. Older) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 471 Td (README sections mention DOCX/Markdown, 100 files, Next.js, and an API endpoint; those) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 458 Td (statements do not match the current implementation.) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 436 Td (Sanity checks) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 418 Td (TypeScript check: passed \(npm run lint\). Similarity unit tests: 3 passed, 0 failed.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 405 Td (Production build: passed. Local development server smoke test: HTTP 200.) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 387 Td (The build still reports non-blocking warnings for __dirname in vite.config.ts and a) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 374 Td (JavaScript bundle larger than 500 kB. No live Supabase email flow was tested; that requires) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 361 Td (the configured Supabase project and inbox.) Tj ET
+BT /F2 13.0 Tf 0.310 0.220 0.600 rg 54 339 Td (Privacy improvement included) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 321 Td (The sanity review found that in-memory comparisons could remain visible if a different) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 308 Td (account signed in in the same open tab. App state now resets when the authenticated user) Tj ET
+BT /F1 9.6 Tf 0.240 0.240 0.290 rg 58 295 Td (changes.) Tj ET
+q 0.88 0.87 0.91 RG 54 42 m 558 42 l S Q
+BT /F1 8.0 Tf 0.480 0.480 0.530 rg 54 25 Td (Overlap Assignment Similarity Detector  |  App guide  |  December 2026) Tj ET
+BT /F2 8.0 Tf 0.400 0.290 0.750 rg 526 25 Td (4 / 4) Tj ET
+endstream
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000140 00000 n 
+0000000210 00000 n 
+0000000285 00000 n 
+0000000421 00000 n 
+0000003514 00000 n 
+0000003650 00000 n 
+0000007565 00000 n 
+0000007702 00000 n 
+0000011327 00000 n 
+0000011465 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+14775
+%%EOF

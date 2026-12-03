@@ -63,7 +63,10 @@ The comparison pipeline is implemented as three pure TypeScript modules inside `
    In Supabase Auth settings, configure the site URL and redirect URLs for your local and deployed
    app (for local development, `http://localhost:3000`; production:
    `https://overlap-assignment-similarity-detec.vercel.app`). Email confirmation can be enabled in
-   the project settings; when enabled, users must confirm their email before signing in.
+   the project settings; when enabled, users must confirm their email before signing in. During
+   local development, confirmation and recovery links default to the deployed app so they remain
+   reachable after the local server is stopped. Set `VITE_AUTH_REDIRECT_URL` in `.env.local` to
+   override this, and add its exact URL to Supabase's allowed redirect URLs.
 
    For the Vercel deployment, add both variables under **Project Settings → Environment Variables**
    for Production, Preview, and Development, then redeploy. Vercel reads `VITE_` variables at build
