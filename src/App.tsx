@@ -22,6 +22,7 @@ import { ReportsView } from './components/ReportsView';
 import { NewComparisonModal } from './components/NewComparisonModal';
 import { SettingsModal } from './components/SettingsModal';
 import { HowItWorksModal } from './components/HowItWorksModal';
+import { LoginPage } from './components/LoginPage';
 
 const PAGE_COPY: Record<WorkspaceTab, { title: string; subtitle: string }> = {
   overview: {
@@ -53,6 +54,10 @@ const EMPTY_DATASET: AssignmentDataset = {
 };
 
 export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(() =>
+    window.localStorage.getItem('overlap-auth') === 'true' ||
+    window.sessionStorage.getItem('overlap-auth') === 'true'
+  );
   const [datasets, setDatasets] = useState<AssignmentDataset[]>([]);
   const [activeDatasetId, setActiveDatasetId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('review');
@@ -190,6 +195,27 @@ export default function App() {
 
   const copy = PAGE_COPY[activeTab];
 
+  const handleLogin = (_email: string, rememberMe: boolean) => {
+    if (rememberMe) {
+      window.localStorage.setItem('overlap-auth', 'true');
+      window.sessionStorage.removeItem('overlap-auth');
+    } else {
+      window.sessionStorage.setItem('overlap-auth', 'true');
+      window.localStorage.removeItem('overlap-auth');
+    }
+    setIsAuthenticated(true);
+  };
+
+  const handleLogout = () => {
+    window.localStorage.removeItem('overlap-auth');
+    window.sessionStorage.removeItem('overlap-auth');
+    setIsAuthenticated(false);
+  };
+
+  if (!isAuthenticated) {
+    return <LoginPage onLogin={handleLogin} />;
+  }
+
   return (
     <div className="min-h-screen flex bg-[#FAFAFC] text-[#18181B]">
       {/* Left Workspace Sidebar */}
@@ -202,6 +228,7 @@ export default function App() {
         onSelectDataset={handleSelectDataset}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenHowItWorks={() => setHowItWorksOpen(true)}
+        onLogout={handleLogout}
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
       />

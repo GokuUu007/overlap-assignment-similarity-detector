@@ -11,6 +11,7 @@ import {
   ChevronDown,
   Check,
   X,
+  LogOut,
 } from 'lucide-react';
 import type { AssignmentDataset, WorkspaceTab } from '../types/similarity';
 import { BrandMark } from './BrandMark';
@@ -24,6 +25,7 @@ interface SidebarProps {
   onSelectDataset: (datasetId: string) => void;
   onOpenSettings: () => void;
   onOpenHowItWorks: () => void;
+  onLogout: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
@@ -37,6 +39,7 @@ export function Sidebar({
   onSelectDataset,
   onOpenSettings,
   onOpenHowItWorks,
+  onLogout,
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
@@ -248,12 +251,24 @@ export function Sidebar({
           <div className="w-8 h-8 rounded-full bg-[#EFEAFE] text-[#6342D1] text-[12px] font-semibold flex items-center justify-center shrink-0">
             RK
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="text-[13px] font-medium text-[#18181B] truncate">
               Dr. Rachel Kim
             </div>
             <div className="text-[11px] text-[#71717A] truncate">Educator</div>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              onLogout();
+              onCloseMobile();
+            }}
+            aria-label="Sign out"
+            title="Sign out"
+            className="p-2 rounded-lg text-[#71717A] hover:text-[#A63D3D] hover:bg-[#FFF1F1] transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </div>
