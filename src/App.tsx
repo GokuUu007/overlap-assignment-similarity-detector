@@ -248,7 +248,12 @@ export default function App() {
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName } },
+      options: {
+        data: { full_name: fullName },
+        // Send confirmation links back to this app so Supabase can complete
+        // the auth callback on the correct local or deployed origin.
+        emailRedirectTo: window.location.origin,
+      },
     });
     if (error) throw error;
   };
