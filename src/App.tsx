@@ -23,6 +23,9 @@ import { NewComparisonModal } from './components/NewComparisonModal';
 import { SettingsModal } from './components/SettingsModal';
 import { HowItWorksModal } from './components/HowItWorksModal';
 import { LoginPage } from './components/LoginPage';
+import { ProfileModal } from './components/ProfileModal';
+import { supabase, setRememberSession } from './lib/supabase';
+import type { User } from '@supabase/supabase-js';
 
 const PAGE_COPY: Record<WorkspaceTab, { title: string; subtitle: string }> = {
   overview: {
@@ -54,10 +57,9 @@ const EMPTY_DATASET: AssignmentDataset = {
 };
 
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(() =>
-    window.localStorage.getItem('overlap-auth') === 'true' ||
-    window.sessionStorage.getItem('overlap-auth') === 'true'
-  );
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState('');
   const [datasets, setDatasets] = useState<AssignmentDataset[]>([]);
   const [activeDatasetId, setActiveDatasetId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('review');
@@ -82,11 +84,49 @@ export default function App() {
   const [newComparisonOpen, setNewComparisonOpen] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [howItWorksOpen, setHowItWorksOpen] = useState<boolean>(false);
+  const [profileOpen, setProfileOpen] = useState<boolean>(false);
 
   const activeDataset = useMemo(
     () => datasets.find((d) => d.id === activeDatasetId) ?? EMPTY_DATASET,
     [datasets, activeDatasetId]
   );
+
+  useEffect(() => {
+    if (!supabase) {
+      setAuthLoading(false);
+      return;
+    }
+
+    let active = true;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      setUser(session?.user ?? null);
+      setAuthError('');
+      if (event === 'PASSWORD_RECOVERY') setProfileOpen(true);
+    });
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) setAuthError(error.message);
+        setUser(data.session?.user ?? null);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setAuthError(error instanceof Error ? error.message : 'Unable to load your session.');
+        }
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
+      });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   // Close open modals on Escape
   useEffect(() => {
@@ -95,6 +135,7 @@ export default function App() {
         setNewComparisonOpen(false);
         setSettingsOpen(false);
         setHowItWorksOpen(false);
+        setProfileOpen(false);
         setMobileNavOpen(false);
       }
     }
@@ -195,25 +236,65 @@ export default function App() {
 
   const copy = PAGE_COPY[activeTab];
 
-  const handleLogin = (_email: string, rememberMe: boolean) => {
-    if (rememberMe) {
-      window.localStorage.setItem('overlap-auth', 'true');
-      window.sessionStorage.removeItem('overlap-auth');
-    } else {
-      window.sessionStorage.setItem('overlap-auth', 'true');
-      window.localStorage.removeItem('overlap-auth');
-    }
-    setIsAuthenticated(true);
+  const handleLogin = async (email: string, password: string, rememberMe: boolean) => {
+    if (!supabase) throw new Error('Supabase is not configured. Add its URL and anon key to your environment.');
+    setRememberSession(rememberMe);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
   };
 
-  const handleLogout = () => {
-    window.localStorage.removeItem('overlap-auth');
-    window.sessionStorage.removeItem('overlap-auth');
-    setIsAuthenticated(false);
+  const handleSignUp = async (email: string, password: string, fullName: string) => {
+    if (!supabase) throw new Error('Supabase is not configured. Add its URL and anon key to your environment.');
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: fullName } },
+    });
+    if (error) throw error;
   };
 
-  if (!isAuthenticated) {
-    return <LoginPage onLogin={handleLogin} />;
+  const handlePasswordReset = async (email: string) => {
+    if (!supabase) throw new Error('Supabase is not configured. Add its URL and anon key to your environment.');
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin,
+    });
+    if (error) throw error;
+  };
+
+  const handleLogout = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) setAuthError(error.message);
+  };
+
+  const handleProfileUpdate = async (fullName: string, newPassword?: string) => {
+    if (!supabase) throw new Error('Supabase is not configured.');
+    const { data, error } = await supabase.auth.updateUser({
+      data: { full_name: fullName.trim() },
+      ...(newPassword ? { password: newPassword } : {}),
+    });
+    if (error) throw error;
+    setUser(data.user);
+  };
+
+  if (authLoading) {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-[#FAFAFC] text-[13px] text-[#71717A]">
+        Loading your secure workspace…
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <LoginPage
+        onLogin={handleLogin}
+        onSignUp={handleSignUp}
+        onPasswordReset={handlePasswordReset}
+        authError={authError}
+        configured={Boolean(supabase)}
+      />
+    );
   }
 
   return (
@@ -229,6 +310,9 @@ export default function App() {
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenHowItWorks={() => setHowItWorksOpen(true)}
         onLogout={handleLogout}
+        onOpenProfile={() => setProfileOpen(true)}
+        profileName={String(user.user_metadata.full_name ?? '')}
+        profileEmail={user.email ?? ''}
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
       />
@@ -399,6 +483,12 @@ export default function App() {
       />
 
       <HowItWorksModal open={howItWorksOpen} onClose={() => setHowItWorksOpen(false)} />
+      <ProfileModal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        user={user}
+        onSave={handleProfileUpdate}
+      />
     </div>
   );
 }

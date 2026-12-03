@@ -12,6 +12,7 @@ import {
   Check,
   X,
   LogOut,
+  UserRound,
 } from 'lucide-react';
 import type { AssignmentDataset, WorkspaceTab } from '../types/similarity';
 import { BrandMark } from './BrandMark';
@@ -26,6 +27,9 @@ interface SidebarProps {
   onOpenSettings: () => void;
   onOpenHowItWorks: () => void;
   onLogout: () => void;
+  onOpenProfile: () => void;
+  profileName: string;
+  profileEmail: string;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
@@ -40,6 +44,9 @@ export function Sidebar({
   onOpenSettings,
   onOpenHowItWorks,
   onLogout,
+  onOpenProfile,
+  profileName,
+  profileEmail,
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
@@ -72,6 +79,14 @@ export function Sidebar({
     onSelectTab(tab);
     onCloseMobile();
   };
+
+  const displayName = profileName || profileEmail.split('@')[0] || 'Educator';
+  const initials = displayName
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-white border-r border-[#EAEBF2] w-[256px] shrink-0">
@@ -249,14 +264,32 @@ export function Sidebar({
 
         <div className="pt-2.5 border-t border-[#F1F1F6] flex items-center gap-2.5 px-1">
           <div className="w-8 h-8 rounded-full bg-[#EFEAFE] text-[#6342D1] text-[12px] font-semibold flex items-center justify-center shrink-0">
-            RK
+            {initials}
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-[13px] font-medium text-[#18181B] truncate">
-              Dr. Rachel Kim
-            </div>
-            <div className="text-[11px] text-[#71717A] truncate">Educator</div>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              onOpenProfile();
+              onCloseMobile();
+            }}
+            className="min-w-0 flex-1 text-left rounded-md hover:text-[#6342D1]"
+            aria-label="Open profile"
+          >
+            <div className="text-[13px] font-medium text-[#18181B] truncate">{displayName}</div>
+            <div className="text-[11px] text-[#71717A] truncate">{profileEmail}</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onOpenProfile();
+              onCloseMobile();
+            }}
+            aria-label="Edit profile"
+            title="Edit profile"
+            className="p-2 rounded-lg text-[#71717A] hover:text-[#6342D1] hover:bg-[#F3EFFD] transition-colors"
+          >
+            <UserRound className="w-4 h-4" />
+          </button>
           <button
             type="button"
             onClick={() => {

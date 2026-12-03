@@ -3,19 +3,34 @@ import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from 'lucide-
 import { BrandMark } from './BrandMark';
 
 interface LoginPageProps {
-  onLogin: (email: string, rememberMe: boolean) => void;
+  onLogin: (email: string, password: string, rememberMe: boolean) => Promise<void>;
+  onSignUp: (email: string, password: string, fullName: string) => Promise<void>;
+  onPasswordReset: (email: string) => Promise<void>;
+  authError: string;
+  configured: boolean;
 }
 
-export function LoginPage({ onLogin }: LoginPageProps) {
+export function LoginPage({
+  onLogin,
+  onSignUp,
+  onPasswordReset,
+  authError,
+  configured,
+}: LoginPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
+    setNotice('');
 
     const normalizedEmail = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -26,8 +41,43 @@ export function LoginPage({ onLogin }: LoginPageProps) {
       setError('Password must be at least 6 characters.');
       return;
     }
+    if (mode === 'signup' && !fullName.trim()) {
+      setError('Enter your name to create an account.');
+      return;
+    }
 
-    onLogin(normalizedEmail, rememberMe);
+    setLoading(true);
+    try {
+      if (mode === 'signup') {
+        await onSignUp(normalizedEmail, password, fullName.trim());
+        setNotice('Account created. Check your email if confirmation is required by your workspace.');
+      } else {
+        await onLogin(normalizedEmail, password, rememberMe);
+      }
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'Authentication failed. Try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasswordReset = async () => {
+    setError('');
+    setNotice('');
+    const normalizedEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError('Enter your email address first so we can send a reset link.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await onPasswordReset(normalizedEmail);
+      setNotice('If an account exists for this email, a password reset link is on its way.');
+    } catch (resetError) {
+      setError(resetError instanceof Error ? resetError.message : 'Unable to send a password reset email.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -91,12 +141,64 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                 Welcome back
               </h2>
               <p className="mt-2 text-[14.5px] text-[#71717A]">
-                Sign in to open your similarity workspace.
+                {mode === 'login'
+                  ? 'Sign in to open your similarity workspace.'
+                  : 'Create an educator account to get started.'}
               </p>
             </div>
 
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#F1F1F6] p-1 mb-6">
+              {(['login', 'signup'] as const).map((nextMode) => (
+                <button
+                  key={nextMode}
+                  type="button"
+                  onClick={() => {
+                    setMode(nextMode);
+                    setError('');
+                    setNotice('');
+                  }}
+                  className={`h-9 rounded-lg text-[12.5px] font-semibold transition-colors ${
+                    mode === nextMode
+                      ? 'bg-white text-[#27272A] shadow-sm'
+                      : 'text-[#71717A] hover:text-[#27272A]'
+                  }`}
+                >
+                  {nextMode === 'login' ? 'Sign in' : 'Create account'}
+                </button>
+              ))}
+            </div>
+
+            {!configured && (
+              <div role="alert" className="mb-5 rounded-xl border border-[#F1D7D7] bg-[#FFF8F8] px-3.5 py-3 text-[12.5px] leading-relaxed text-[#A63D3D]">
+                Supabase is not configured. Add <code>VITE_SUPABASE_URL</code> and{' '}
+                <code>VITE_SUPABASE_ANON_KEY</code> to your local environment, then restart the app.
+              </div>
+            )}
+            {authError && (
+              <div role="alert" className="mb-5 rounded-xl border border-[#F1D7D7] bg-[#FFF8F8] px-3.5 py-3 text-[12.5px] text-[#A63D3D]">
+                {authError}
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} noValidate>
               <div className="space-y-5">
+                {mode === 'signup' && (
+                  <div>
+                    <label htmlFor="full-name" className="block text-[12.5px] font-semibold text-[#3F3F46] mb-2">
+                      Full name
+                    </label>
+                    <input
+                      id="full-name"
+                      name="name"
+                      type="text"
+                      autoComplete="name"
+                      value={fullName}
+                      onChange={(event) => setFullName(event.target.value)}
+                      placeholder="Your name"
+                      className="w-full h-12 rounded-xl border border-[#DFE1EA] bg-white px-4 text-[14px] text-[#18181B] placeholder:text-[#A1A1AA] outline-none transition-shadow focus:border-[#8B72DE] focus:ring-4 focus:ring-[#7C5CE6]/10"
+                    />
+                  </div>
+                )}
                 <div>
                   <label htmlFor="email" className="block text-[12.5px] font-semibold text-[#3F3F46] mb-2">
                     Email address
@@ -144,37 +246,46 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center justify-between">
-                <label className="flex items-center gap-2 cursor-pointer text-[12.5px] text-[#52525B]">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(event) => setRememberMe(event.target.checked)}
-                    className="w-4 h-4 rounded border-[#C7C9D3] accent-[#7C5CE6]"
-                  />
-                  Remember me
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setError('Contact your workspace administrator to reset your password.')}
-                  className="text-[12.5px] font-medium text-[#7150CF] hover:text-[#5638B3]"
-                >
-                  Forgot password?
-                </button>
-              </div>
+              {mode === 'login' && (
+                <div className="mt-4 flex items-center justify-between">
+                  <label className="flex items-center gap-2 cursor-pointer text-[12.5px] text-[#52525B]">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(event) => setRememberMe(event.target.checked)}
+                      className="w-4 h-4 rounded border-[#C7C9D3] accent-[#7C5CE6]"
+                    />
+                    Remember me
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handlePasswordReset}
+                    disabled={loading || !configured}
+                    className="text-[12.5px] font-medium text-[#7150CF] hover:text-[#5638B3] disabled:opacity-50"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
 
               {error && (
                 <div role="alert" className="mt-4 rounded-xl border border-[#F1D7D7] bg-[#FFF8F8] px-3.5 py-3 text-[12.5px] text-[#A63D3D]">
                   {error}
                 </div>
               )}
+              {notice && (
+                <div role="status" className="mt-4 rounded-xl border border-[#D7EBDD] bg-[#F5FBF6] px-3.5 py-3 text-[12.5px] text-[#327143]">
+                  {notice}
+                </div>
+              )}
 
               <button
                 type="submit"
-                className="mt-6 w-full h-12 rounded-xl bg-[#7C5CE6] hover:bg-[#6945D1] text-white text-[14px] font-semibold flex items-center justify-center gap-2 shadow-sm shadow-[#7C5CE6]/15 transition-colors"
+                disabled={loading || !configured}
+                className="mt-6 w-full h-12 rounded-xl bg-[#7C5CE6] hover:bg-[#6945D1] disabled:opacity-55 disabled:cursor-not-allowed text-white text-[14px] font-semibold flex items-center justify-center gap-2 shadow-sm shadow-[#7C5CE6]/15 transition-colors"
               >
-                Sign in
-                <ArrowRight className="w-4 h-4" />
+                {loading ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
+                {!loading && <ArrowRight className="w-4 h-4" />}
               </button>
             </form>
 

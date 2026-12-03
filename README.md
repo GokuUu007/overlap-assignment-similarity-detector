@@ -38,7 +38,7 @@ The comparison pipeline is implemented as three pure TypeScript modules inside `
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22+
 - npm, pnpm, or yarn
 
 ### Installation
@@ -54,13 +54,32 @@ The comparison pipeline is implemented as three pure TypeScript modules inside `
    npm install
    ```
 
-3. **Run the development server**
+3. **Configure Supabase Auth**
+
+   Create a Supabase project, enable Email authentication, and copy `.env.example` to `.env.local`.
+   Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project API settings. These are
+   public client-side settings; never put a Supabase service-role key in a `VITE_` variable.
+
+   In Supabase Auth settings, configure the site URL and redirect URLs for your local and deployed
+   app (for local development, `http://localhost:3000`). Email confirmation can be enabled in the
+   project settings; when enabled, users must confirm their email before signing in.
+
+4. **Run the development server**
    ```bash
    npm run dev
    ```
 
-4. **Open the app**
-   Visit [http://localhost:3000](http://localhost:3000), then upload a local folder or files to start a comparison.
+5. **Open the app**
+   Visit [http://localhost:3000](http://localhost:3000), create an account or sign in, then upload a
+   local folder or files to start a comparison.
+
+### Authentication and profiles
+
+Email/password sign-in, account creation, password reset, and profile display-name/password updates
+use Supabase Auth. The profile name is stored as user metadata on the authenticated Supabase user.
+Only authentication details and profile metadata are sent to Supabase; assignment files remain
+processed locally in the browser. The app supports persistent and browser-session sign-in through
+the **Remember me** option.
 
 ---
 
