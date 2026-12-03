@@ -98,11 +98,31 @@ export default function App() {
     }
 
     let active = true;
+
+    // Supabase can redirect back with an error in the URL fragment when a
+    // confirmation or recovery link has expired. Surface a useful message
+    // instead of leaving the raw error in the address bar.
+    const callbackParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const callbackError = callbackParams.get('error_code') || callbackParams.get('error');
+    if (callbackError) {
+      const message =
+        callbackError === 'otp_expired'
+          ? 'This email link has expired or was already used. Request a fresh link and open the newest email.'
+          : callbackParams.get('error_description')?.replace(/\\+/g, ' ') ||
+            'Authentication could not be completed. Request a new email link and try again.';
+      setAuthError(message);
+      window.history.replaceState(
+        window.history.state,
+        document.title,
+        window.location.pathname + window.location.search
+      );
+    }
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
-      setAuthError('');
+      if (session) setAuthError('');
       if (event === 'PASSWORD_RECOVERY') setProfileOpen(true);
     });
 
@@ -248,7 +268,12 @@ export default function App() {
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName } },
+      options: {
+        data: { full_name: fullName },
+        // Send confirmation links back to this app so Supabase can complete
+        // the auth callback on the correct local or deployed origin.
+        emailRedirectTo: window.location.origin,
+      },
     });
     if (error) throw error;
   };
@@ -256,6 +281,8 @@ export default function App() {
   const handlePasswordReset = async (email: string) => {
     if (!supabase) throw new Error('Supabase is not configured. Add its URL and anon key to your environment.');
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      // Recovery links return to the app root; the Supabase client consumes
+      // the recovery tokens and PASSWORD_RECOVERY opens the password form.
       redirectTo: window.location.origin,
     });
     if (error) throw error;
