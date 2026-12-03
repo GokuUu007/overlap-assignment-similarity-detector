@@ -7,6 +7,7 @@ interface LoginPageProps {
   onSignUp: (email: string, password: string, fullName: string) => Promise<void>;
   onPasswordReset: (email: string) => Promise<void>;
   authError: string;
+  authNotice: string;
   configured: boolean;
 }
 
@@ -15,6 +16,7 @@ export function LoginPage({
   onSignUp,
   onPasswordReset,
   authError,
+  authNotice,
   configured,
 }: LoginPageProps) {
   const [email, setEmail] = useState('');
@@ -177,6 +179,11 @@ export function LoginPage({
             {authError && (
               <div role="alert" className="mb-5 rounded-xl border border-[#F1D7D7] bg-[#FFF8F8] px-3.5 py-3 text-[12.5px] text-[#A63D3D]">
                 {authError}
+              </div>
+            )}
+            {authNotice && (
+              <div role="status" className="mb-5 rounded-xl border border-[#D7EBDD] bg-[#F5FBF6] px-3.5 py-3 text-[12.5px] leading-relaxed text-[#327143]">
+                {authNotice} You can sign in with your email and password.
               </div>
             )}
 
