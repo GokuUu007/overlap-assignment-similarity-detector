@@ -7,7 +7,6 @@ import type {
   SortDirection,
   WorkspaceTab,
 } from './types/similarity';
-import { SAMPLE_DATASETS } from './data/sampleDatasets';
 import { triageAllSubmissions } from './lib/similarity/triage';
 import { compareAllSubmissions } from './lib/similarity/compare';
 import { computeReviewCounts, filterAndSortPairs } from './lib/similarity/filters';
@@ -43,18 +42,26 @@ const PAGE_COPY: Record<WorkspaceTab, { title: string; subtitle: string }> = {
   },
 };
 
+const EMPTY_DATASET: AssignmentDataset = {
+  id: '',
+  title: 'No comparison selected',
+  courseCode: 'Workspace',
+  workspaceName: 'My workspace',
+  subtitle: 'Upload submissions to begin',
+  sourceLabel: 'Local similarity analysis',
+  submissions: [],
+};
+
 export default function App() {
-  const [datasets, setDatasets] = useState<AssignmentDataset[]>(SAMPLE_DATASETS);
-  const [activeDatasetId, setActiveDatasetId] = useState<string>(SAMPLE_DATASETS[0].id);
+  const [datasets, setDatasets] = useState<AssignmentDataset[]>([]);
+  const [activeDatasetId, setActiveDatasetId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('review');
 
   // Interactive settings state
   const [reviewThreshold, setReviewThreshold] = useState<number>(40);
   const [minWordThreshold, setMinWordThreshold] = useState<number>(30);
   const [boilerplateEnabled, setBoilerplateEnabled] = useState<boolean>(false);
-  const [boilerplateText, setBoilerplateText] = useState<string>(
-    SAMPLE_DATASETS[0].defaultBoilerplate ?? ''
-  );
+  const [boilerplateText, setBoilerplateText] = useState<string>('');
 
   // Pair review & filter state
   const [reviewedByDataset, setReviewedByDataset] = useState<Record<string, string[]>>({});
@@ -72,7 +79,7 @@ export default function App() {
   const [howItWorksOpen, setHowItWorksOpen] = useState<boolean>(false);
 
   const activeDataset = useMemo(
-    () => datasets.find((d) => d.id === activeDatasetId) ?? datasets[0],
+    () => datasets.find((d) => d.id === activeDatasetId) ?? EMPTY_DATASET,
     [datasets, activeDatasetId]
   );
 
@@ -346,9 +353,6 @@ export default function App() {
         open={newComparisonOpen}
         onClose={() => setNewComparisonOpen(false)}
         minWordThreshold={minWordThreshold}
-        datasets={datasets}
-        activeDatasetId={activeDataset.id}
-        onSelectSampleDataset={handleSelectDataset}
         onUploadCustomDataset={handleUploadCustomDataset}
       />
 

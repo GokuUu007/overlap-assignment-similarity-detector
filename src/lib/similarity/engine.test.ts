@@ -9,10 +9,6 @@ import {
 import { compareAllSubmissions, tokenizeWithOffsets } from './compare';
 import { computeReviewCounts, filterAndSortPairs } from './filters';
 import { buildComparisonCsv } from './exportCsv';
-import {
-  PRD_SAMPLE_CLASS_DATASET,
-  URBAN_SUSTAINABILITY_DATASET,
-} from '../../data/sampleDatasets';
 
 test('triage accepts PDF and Text files only and filters unsupported, empty, and short files below threshold', () => {
   assert.equal(isSupportedFilename('.DS_Store'), false);
@@ -28,7 +24,40 @@ test('triage accepts PDF and Text files only and filters unsupported, empty, and
 
   const { valid, excluded } = triageAllSubmissions(
     [
-      ...URBAN_SUSTAINABILITY_DATASET.submissions,
+      {
+        id: 'valid-a',
+        studentName: 'Student A',
+        filename: 'student_a.txt',
+        fileType: 'Text document',
+        sizeBytes: 120,
+        rawText:
+          'This student wrote a sufficiently long original assignment for the comparison engine, including a thoughtful introduction, clear supporting evidence, careful analysis, and a concise conclusion that explains the main findings.',
+      },
+      {
+        id: 'valid-b',
+        studentName: 'Student B',
+        filename: 'student_b.txt',
+        fileType: 'Text document',
+        sizeBytes: 120,
+        rawText:
+          'This student wrote a sufficiently long original assignment for the comparison engine, including a thoughtful introduction, clear supporting evidence, careful analysis, and a concise conclusion that explains the main findings.',
+      },
+      {
+        id: 'empty',
+        studentName: 'Empty',
+        filename: 'empty.txt',
+        fileType: 'Text document',
+        sizeBytes: 0,
+        rawText: '',
+      },
+      {
+        id: 'short',
+        studentName: 'Short',
+        filename: 'short.txt',
+        fileType: 'Text document',
+        sizeBytes: 20,
+        rawText: 'A short submission.',
+      },
       {
         id: 'sub-unsupported',
         studentName: 'Wrong Format',
@@ -40,60 +69,11 @@ test('triage accepts PDF and Text files only and filters unsupported, empty, and
     ],
     30
   );
-  assert.equal(valid.length, 8);
+  assert.equal(valid.length, 2);
   assert.equal(excluded.length, 3);
   assert.equal(excluded[0].status, 'empty');
   assert.equal(excluded[1].status, 'too_short');
   assert.equal(excluded[2].status, 'unsupported');
-});
-
-test('ENVS 201 dataset matches Figma KPI counts (10 files, 28 pairs, 3 flagged > 40%, 2 excluded)', () => {
-  const { valid, excluded } = triageAllSubmissions(
-    URBAN_SUSTAINABILITY_DATASET.submissions,
-    30
-  );
-  const pairs = compareAllSubmissions(valid);
-
-  assert.equal(URBAN_SUSTAINABILITY_DATASET.submissions.length, 10);
-  assert.equal(pairs.length, 28);
-  assert.equal(excluded.length, 2);
-
-  const counts = computeReviewCounts(pairs, 40, new Set());
-  assert.equal(counts.flagged, 3);
-  assert.equal(counts.needsReview, 3);
-
-  // Top pair should be Emma Wilson & Liam Anderson with ~55-75% similarity and 2 clean paragraph matches
-  assert.equal(pairs[0].submissionA.studentName, 'Emma Wilson');
-  assert.equal(pairs[0].submissionB.studentName, 'Liam Anderson');
-  assert.ok(pairs[0].similarityScore >= 50 && pairs[0].similarityScore <= 80);
-  assert.equal(pairs[0].matches.length, 2);
-  assert.ok(pairs[0].matches[0].previewText.startsWith('Urban green spaces play a vital role'));
-  assert.ok(pairs[0].matches[1].previewText.startsWith('Research has shown that access to green'));
-});
-
-test('PRD 9-file sample class excludes false-alarm short files and ranks high/medium/low accurately', () => {
-  const { valid, excluded } = triageAllSubmissions(
-    PRD_SAMPLE_CLASS_DATASET.submissions,
-    30
-  );
-  assert.equal(valid.length, 6);
-  assert.equal(excluded.length, 3);
-
-  const pairs = compareAllSubmissions(valid);
-  assert.equal(pairs.length, 15);
-
-  // Maya & Rohan should be #1 with >= 75% similarity
-  assert.equal(pairs[0].submissionA.studentName, 'Maya Kapoor');
-  assert.equal(pairs[0].submissionB.studentName, 'Rohan Verma');
-  assert.ok(pairs[0].similarityScore >= 75);
-
-  // Aisha & Dev should be #2 with medium similarity (35-65%)
-  assert.equal(pairs[1].submissionA.studentName, 'Aisha Rahman');
-  assert.equal(pairs[1].submissionB.studentName, 'Dev Malhotra');
-  assert.ok(pairs[1].similarityScore >= 35 && pairs[1].similarityScore <= 65);
-
-  // Original essays should remain < 10%
-  assert.ok(pairs[2].similarityScore < 10);
 });
 
 test('character offsets align back to original text slices without corrupting punctuation', () => {
@@ -105,7 +85,27 @@ test('character offsets align back to original text slices without corrupting pu
 });
 
 test('filterAndSortPairs and CSV export respect reviewed state, search, and privacy', () => {
-  const { valid } = triageAllSubmissions(URBAN_SUSTAINABILITY_DATASET.submissions, 30);
+  const submissions = [
+    {
+      id: 'student-a',
+      studentName: 'Emma Wilson',
+      filename: 'emma.txt',
+      fileType: 'Text document',
+      sizeBytes: 100,
+      rawText:
+        'Urban green spaces play a vital role in improving the quality of life in modern cities. They provide cleaner air, reduce heat, support local wildlife, and give residents welcoming places to exercise, relax, and connect with their neighbors.',
+    },
+    {
+      id: 'student-b',
+      studentName: 'Liam Anderson',
+      filename: 'liam.txt',
+      fileType: 'Text document',
+      sizeBytes: 100,
+      rawText:
+        'Urban green spaces play a vital role in improving the quality of life in modern cities. They provide cleaner air, reduce heat, support local wildlife, and give residents welcoming places to exercise, relax, and connect with their neighbors.',
+    },
+  ];
+  const { valid } = triageAllSubmissions(submissions, 30);
   const pairs = compareAllSubmissions(valid);
   const reviewed = new Set<string>([pairs[0].id]);
 
@@ -117,11 +117,11 @@ test('filterAndSortPairs and CSV export respect reviewed state, search, and priv
     sortField: 'similarity',
     sortDirection: 'desc',
   });
-  assert.equal(needsReview.length, 2);
+  assert.equal(needsReview.length, 0);
 
   const searched = filterAndSortPairs(pairs, {
     tab: 'all',
-    searchQuery: 'olivia',
+    searchQuery: 'emma',
     reviewThreshold: 40,
     reviewedPairIds: reviewed,
     sortField: 'similarity',
@@ -131,8 +131,8 @@ test('filterAndSortPairs and CSV export respect reviewed state, search, and priv
   assert.ok(
     searched.every(
       (p) =>
-        p.submissionA.studentName.toLowerCase().includes('olivia') ||
-        p.submissionB.studentName.toLowerCase().includes('olivia')
+        p.submissionA.studentName.toLowerCase().includes('emma') ||
+        p.submissionB.studentName.toLowerCase().includes('emma')
     )
   );
 

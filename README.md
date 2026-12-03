@@ -7,7 +7,6 @@ A fast, deterministic web application built for educators to identify unusually 
 ## Features
 
 - **Bulk Folder Ingestion:** Select an entire local folder (`webkitdirectory`) or drag and drop multiple student submissions in `.txt`, `.md`, `.pdf`, and `.docx` formats.
-- **One-Click Sample Demo:** Load a built-in set of 9 test submissions (high overlap, partial overlap, original essays, empty files, and short files) to demonstrate every feature immediately.
 - **Smart Edge-Case Triage:** Automatically excludes empty files (0 words), unsupported files (e.g., images, `.DS_Store`), and very short submissions (below a configurable word-count threshold, default: `30` words) so they never trigger false alarms. Excluded files appear in a collapsible **Skipped / Low-Confidence** drawer with exact reasons.
 - **Ranked Similarity Leaderboard:** Displays all valid submission pairs sorted descending by similarity score, complete with severity badges (**High:** `70%+`, **Medium:** `40–69%`, **Low:** `<40%`), matched word counts, and search/sort controls.
 - **Synchronized Side-by-Side Inspection:** Clicking any pair opens a split-screen view of Student A and Student B with color-coded, contiguous passage highlights and clickable match navigation that scrolls both documents in sync.
@@ -61,7 +60,7 @@ The comparison pipeline is implemented as three pure TypeScript modules inside `
    ```
 
 4. **Open the app**
-   Visit [http://localhost:3000](http://localhost:3000), then click **Load Sample Class** or upload a local folder of student submissions.
+   Visit [http://localhost:3000](http://localhost:3000), then upload a local folder or files to start a comparison.
 
 ---
 

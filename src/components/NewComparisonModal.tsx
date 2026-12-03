@@ -6,7 +6,6 @@ import {
   Info,
   ShieldCheck,
   X,
-  Check,
 } from 'lucide-react';
 import type { AssignmentDataset, RawSubmissionInput } from '../types/similarity';
 import {
@@ -23,9 +22,6 @@ interface NewComparisonModalProps {
   open: boolean;
   onClose: () => void;
   minWordThreshold: number;
-  datasets: AssignmentDataset[];
-  activeDatasetId: string;
-  onSelectSampleDataset: (datasetId: string) => void;
   onUploadCustomDataset: (dataset: AssignmentDataset) => void;
 }
 
@@ -70,9 +66,6 @@ export function NewComparisonModal({
   open,
   onClose,
   minWordThreshold,
-  datasets,
-  activeDatasetId,
-  onSelectSampleDataset,
   onUploadCustomDataset,
 }: NewComparisonModalProps) {
   const folderInputRef = useRef<HTMLInputElement>(null);
@@ -387,63 +380,6 @@ export function NewComparisonModal({
             {uploadError}
           </div>
         )}
-
-        {/* Quick Sample Classes */}
-        <div className="mt-5">
-          <div className="text-[12px] font-semibold text-[#52525B] mb-2">
-            Or load a sample class
-          </div>
-          <div className="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto overlap-scroll pr-0.5">
-            {datasets.map((ds) => {
-              const active = ds.id === activeDatasetId;
-              const n = ds.submissions.length;
-              const allPdf =
-                n > 0 && ds.submissions.every((s) => s.filename.toLowerCase().endsWith('.pdf'));
-              const allTxt =
-                n > 0 && ds.submissions.every((s) => s.filename.toLowerCase().endsWith('.txt'));
-              const countLabel = allPdf
-                ? `${n} ${n === 1 ? 'PDF' : 'PDFs'}`
-                : allTxt
-                  ? `${n} ${n === 1 ? 'text file' : 'text files'}`
-                  : `${n} ${n === 1 ? 'file' : 'files'}`;
-
-              return (
-                <button
-                  key={ds.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectSampleDataset(ds.id);
-                    onClose();
-                  }}
-                  className={`w-full text-left px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 transition-colors ${
-                    active
-                      ? 'border-[#C9BAF5] bg-[#F4F0FD]'
-                      : 'border-[#EAEBF2] bg-white hover:border-[#D5CCF2] hover:bg-[#FAF9FE]'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="text-[13.5px] font-semibold text-[#18181B] truncate">
-                      {ds.title}
-                    </div>
-                    <div className="text-[12px] text-[#71717A] truncate">
-                      {ds.courseCode} · {countLabel} · {ds.subtitle}
-                    </div>
-                  </div>
-                  {active ? (
-                    <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#6342D1] shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                      Active
-                    </span>
-                  ) : (
-                    <span className="text-[12px] font-medium text-[#6342D1] shrink-0">
-                      Load class
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
 
         {/* Exclusion Info Callout */}
         <div className="mt-4 rounded-xl bg-[#F7F6FA] border border-[#ECEBF3] p-3.5 flex items-start gap-2.5 text-[12.5px] leading-relaxed text-[#6B7280]">

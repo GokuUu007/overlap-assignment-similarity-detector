@@ -91,7 +91,7 @@ export function Sidebar({
           type="button"
           onClick={() => setSwitcherOpen((prev) => !prev)}
           aria-expanded={switcherOpen}
-          aria-label="Switch workspace or sample assignment"
+          aria-label="Switch workspace or comparison"
           className="w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl border border-[#EAEBF2] bg-white hover:border-[#D7D2EE] hover:bg-[#FCFBFF] transition-colors text-left"
         >
           <div className="w-8 h-8 rounded-lg bg-[#F3EFFD] text-[#6B48D8] font-semibold text-sm flex items-center justify-center shrink-0">
@@ -116,7 +116,7 @@ export function Sidebar({
             className="absolute left-4 right-4 top-full mt-1.5 z-30 rounded-xl border border-[#E4E5EE] bg-white shadow-lg shadow-slate-900/5 p-1.5"
           >
             <div className="px-2.5 py-1.5 text-[11px] font-medium text-[#71717A]">
-              Sample assignments
+              Comparisons
             </div>
             {datasets.map((ds) => {
               const selected = ds.id === activeDataset.id;
