@@ -1,0 +1,6 @@
+{
+  "name": "overlap — Assignment Similarity Detector",
+  "description": "A privacy-first academic workspace for comparing student assignment submissions, triaging short or empty files, and inspecting shared passages side by side.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
