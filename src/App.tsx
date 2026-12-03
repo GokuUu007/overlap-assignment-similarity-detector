@@ -60,6 +60,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
   const [datasets, setDatasets] = useState<AssignmentDataset[]>([]);
   const [activeDatasetId, setActiveDatasetId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('review');
@@ -103,6 +104,10 @@ export default function App() {
     // confirmation or recovery link has expired. Surface a useful message
     // instead of leaving the raw error in the address bar.
     const callbackParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const callbackType = callbackParams.get('type');
+    if (callbackType === 'signup') {
+      setAuthNotice('Email verified successfully! Your account is ready to use.');
+    }
     const callbackError = callbackParams.get('error_code') || callbackParams.get('error');
     if (callbackError) {
       const message =
@@ -319,6 +324,7 @@ export default function App() {
         onSignUp={handleSignUp}
         onPasswordReset={handlePasswordReset}
         authError={authError}
+        authNotice={authNotice}
         configured={Boolean(supabase)}
       />
     );
@@ -349,6 +355,11 @@ export default function App() {
         <TopBar activeTab={activeTab} onOpenMobileNav={() => setMobileNavOpen(true)} />
 
         <main className="flex-1 w-full max-w-[1220px] mx-auto px-4 sm:px-8 py-7 space-y-6">
+          {authNotice && (
+            <div role="status" className="rounded-xl border border-[#D7EBDD] bg-[#F5FBF6] px-4 py-3 text-[13px] text-[#327143]">
+              {authNotice}
+            </div>
+          )}
           {/* Page Header Band */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
