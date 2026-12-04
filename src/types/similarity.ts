@@ -1,6 +1,6 @@
 export type SubmissionStatus = 'valid' | 'empty' | 'too_short' | 'unsupported';
 
-export type WorkspaceTab = 'overview' | 'review' | 'submissions' | 'reports';
+export type WorkspaceTab = 'overview' | 'review' | 'exams' | 'submissions' | 'reports';
 
 export type PairFilterTab = 'all' | 'needs_review' | 'reviewed';
 
@@ -15,6 +15,7 @@ export interface RawSubmissionInput {
   fileType: string;
   sizeBytes: number;
   rawText: string;
+  originalFile?: Blob;
   isSupported?: boolean;
 }
 

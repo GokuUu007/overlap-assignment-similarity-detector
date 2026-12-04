@@ -17,6 +17,7 @@ import { AssignmentBanner } from './components/AssignmentBanner';
 import { KpiStrip } from './components/KpiStrip';
 import { ExcludedTriagePanel } from './components/ExcludedTriagePanel';
 import { ComparisonWorkspace } from './components/ComparisonWorkspace';
+import { ExamsView } from './components/ExamsView';
 import { SubmissionsView } from './components/SubmissionsView';
 import { ReportsView } from './components/ReportsView';
 import { NewComparisonModal } from './components/NewComparisonModal';
@@ -25,7 +26,12 @@ import { HowItWorksModal } from './components/HowItWorksModal';
 import { LoginPage } from './components/LoginPage';
 import { ProfileModal } from './components/ProfileModal';
 import { supabase, setRememberSession } from './lib/supabase';
-import { loadSavedComparisons, saveComparison, type SavedComparison } from './lib/similarity/savedComparisons';
+import {
+  appendSubmissionsToDataset,
+  loadSavedComparisons,
+  saveComparison,
+  type SavedComparison,
+} from './lib/similarity/savedComparisons';
 import type { User } from '@supabase/supabase-js';
 
 const authRedirectUrl =
@@ -42,6 +48,10 @@ const PAGE_COPY: Record<WorkspaceTab, { title: string; subtitle: string }> = {
   review: {
     title: 'Similarity review',
     subtitle: "Find what's shared. Focus on what matters.",
+  },
+  exams: {
+    title: 'Exam folders',
+    subtitle: 'Browse exam folders and manage their submissions.',
   },
   submissions: {
     title: 'Your submissions',
@@ -96,6 +106,9 @@ export default function App() {
   // Modals & drawers
   const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
   const [newComparisonOpen, setNewComparisonOpen] = useState<boolean>(false);
+  const [initialUploadTargetFolderId, setInitialUploadTargetFolderId] = useState<string | null>(
+    null
+  );
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [howItWorksOpen, setHowItWorksOpen] = useState<boolean>(false);
   const [profileOpen, setProfileOpen] = useState<boolean>(false);
@@ -121,6 +134,7 @@ export default function App() {
     setActiveTab('review');
     setMobileNavOpen(false);
     setNewComparisonOpen(false);
+    setInitialUploadTargetFolderId(null);
     setSettingsOpen(false);
     setHowItWorksOpen(false);
     setProfileOpen(false);
@@ -377,39 +391,123 @@ export default function App() {
 
   const handleUploadCustomDataset = async (
     newDataset: AssignmentDataset,
+    targetFolderId: string | null,
     saveToDevice: boolean
   ) => {
-    if (saveToDevice) {
-      if (!user?.id) throw new Error('Sign in before saving a comparison on this device.');
-      const comparison: SavedComparison = {
-        id: `${user.id}:${newDataset.id}`,
+    const targetDataset = targetFolderId
+      ? datasets.find((dataset) => dataset.id === targetFolderId)
+      : undefined;
+    if (targetFolderId && !targetDataset) {
+      throw new Error('The selected exam folder is no longer available. Please choose another one.');
+    }
+
+    const dataset = targetDataset
+      ? appendSubmissionsToDataset(targetDataset, newDataset.submissions)
+      : newDataset;
+    const savedComparison = savedComparisonsByDataset[dataset.id];
+    const shouldSave = saveToDevice || savedComparisonIds.includes(dataset.id);
+    const folderSettings = {
+      reviewThreshold: savedComparison?.reviewThreshold ?? reviewThreshold,
+      minWordThreshold: savedComparison?.minWordThreshold ?? minWordThreshold,
+      boilerplateEnabled: savedComparison?.boilerplateEnabled ?? false,
+      boilerplateText: savedComparison?.boilerplateText ?? '',
+      reviewedPairIds: savedComparison?.reviewedPairIds ?? reviewedByDataset[dataset.id] ?? [],
+    };
+
+    if (shouldSave) {
+      if (!user?.id) throw new Error('Sign in before saving an exam folder on this device.');
+      const updatedComparison: SavedComparison = {
+        id: `${user.id}:${dataset.id}`,
         userId: user.id,
-        dataset: newDataset,
-        reviewThreshold,
-        minWordThreshold,
-        boilerplateEnabled: false,
-        boilerplateText: '',
-        reviewedPairIds: [],
+        dataset,
+        ...folderSettings,
       };
-      await saveComparison(comparison);
+      await saveComparison(updatedComparison);
       setSavedComparisonsByDataset((previous) => ({
         ...previous,
-        [newDataset.id]: comparison,
+        [dataset.id]: updatedComparison,
       }));
       setSavedComparisonIds((previous) =>
-        previous.includes(newDataset.id) ? previous : [...previous, newDataset.id]
+        previous.includes(dataset.id) ? previous : [...previous, dataset.id]
       );
       setComparisonStorageError('');
     }
 
-    setDatasets((prev) => [newDataset, ...prev]);
-    setActiveDatasetId(newDataset.id);
+    setDatasets((previous) =>
+      targetDataset
+        ? previous.map((item) => (item.id === dataset.id ? dataset : item))
+        : [dataset, ...previous]
+    );
+    setActiveDatasetId(dataset.id);
     setSelectedPairId(null);
     setSearchQuery('');
     setFilterTab('all');
-    setBoilerplateEnabled(false);
-    setBoilerplateText('');
+    setReviewThreshold(folderSettings.reviewThreshold);
+    setMinWordThreshold(folderSettings.minWordThreshold);
+    setBoilerplateEnabled(folderSettings.boilerplateEnabled);
+    setBoilerplateText(folderSettings.boilerplateText);
+    setReviewedByDataset((previous) => ({
+      ...previous,
+      [dataset.id]: folderSettings.reviewedPairIds,
+    }));
     setActiveTab('review');
+  };
+
+  const openNewExamFolder = () => {
+    setInitialUploadTargetFolderId(null);
+    setNewComparisonOpen(true);
+  };
+
+  const openAddSubmissionsToActiveFolder = () => {
+    setInitialUploadTargetFolderId(activeDataset.id || null);
+    setNewComparisonOpen(true);
+  };
+
+  const openAddSubmissionsToFolder = (datasetId: string) => {
+    setInitialUploadTargetFolderId(datasetId);
+    setNewComparisonOpen(true);
+  };
+
+  const handleOpenExamFolder = (datasetId: string) => {
+    handleSelectDataset(datasetId);
+    setActiveTab('submissions');
+  };
+
+  const handleSaveExamFolder = async (datasetId: string) => {
+    const dataset = datasets.find((item) => item.id === datasetId);
+    if (!dataset || !user?.id) {
+      setComparisonStorageError('Could not save this exam folder. Please sign in and try again.');
+      return;
+    }
+
+    const existing = savedComparisonsByDataset[datasetId];
+    const isActiveDataset = activeDataset.id === datasetId;
+    const comparison: SavedComparison = {
+      id: `${user.id}:${dataset.id}`,
+      userId: user.id,
+      dataset,
+      reviewThreshold: existing?.reviewThreshold ?? (isActiveDataset ? reviewThreshold : 40),
+      minWordThreshold: existing?.minWordThreshold ?? (isActiveDataset ? minWordThreshold : 30),
+      boilerplateEnabled: existing?.boilerplateEnabled ?? (isActiveDataset && boilerplateEnabled),
+      boilerplateText: existing?.boilerplateText ?? (isActiveDataset ? boilerplateText : ''),
+      reviewedPairIds: existing?.reviewedPairIds ?? reviewedByDataset[datasetId] ?? [],
+    };
+
+    try {
+      await saveComparison(comparison);
+      setSavedComparisonsByDataset((previous) => ({
+        ...previous,
+        [datasetId]: comparison,
+      }));
+      setSavedComparisonIds((previous) =>
+        previous.includes(datasetId) ? previous : [...previous, datasetId]
+      );
+      setComparisonStorageError('');
+    } catch (error) {
+      setComparisonStorageError(
+        error instanceof Error ? error.message : 'Could not save this exam folder on this device.'
+      );
+    }
   };
 
   const handleDeleteSubmission = (submissionId: string) => {
@@ -596,11 +694,11 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setNewComparisonOpen(true)}
+              onClick={openNewExamFolder}
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#7C5CE6] hover:bg-[#6A4AD6] text-white text-[13.5px] font-semibold transition-colors shadow-xs whitespace-nowrap shrink-0 self-start sm:self-auto"
             >
               <Plus className="w-4 h-4" />
-              <span>New comparison</span>
+              <span>New exam folder</span>
             </button>
           </div>
 
@@ -676,14 +774,28 @@ export default function App() {
             />
           )}
 
+          {activeTab === 'exams' && (
+            <ExamsView
+              datasets={datasets}
+              activeDatasetId={activeDataset.id}
+              savedDatasetIds={savedComparisonIds}
+              onCreateFolder={openNewExamFolder}
+              onOpenFolder={handleOpenExamFolder}
+              onAddSubmissions={openAddSubmissionsToFolder}
+              onSaveFolder={handleSaveExamFolder}
+            />
+          )}
+
           {activeTab === 'submissions' && (
             <SubmissionsView
               validSubmissions={validSubmissions}
               excludedSubmissions={excludedSubmissions}
               pairs={allPairs}
+              folderName={activeDataset.title}
+              folderSaved={savedComparisonIds.includes(activeDataset.id)}
               minWordThreshold={minWordThreshold}
               reviewThreshold={reviewThreshold}
-              onOpenImportModal={() => setNewComparisonOpen(true)}
+              onOpenImportModal={openAddSubmissionsToActiveFolder}
               onInspectPair={handleInspectPairFromSubmissions}
               onDeleteSubmission={handleDeleteSubmission}
             />
@@ -734,6 +846,9 @@ export default function App() {
         open={newComparisonOpen}
         onClose={() => setNewComparisonOpen(false)}
         minWordThreshold={minWordThreshold}
+        initialTargetFolderId={initialUploadTargetFolderId}
+        datasets={datasets}
+        savedDatasetIds={savedComparisonIds}
         onUploadCustomDataset={handleUploadCustomDataset}
       />
 

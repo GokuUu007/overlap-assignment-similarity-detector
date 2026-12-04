@@ -70,6 +70,7 @@ export function ComparisonWorkspace({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const sortMenuRef = useRef<HTMLDivElement>(null);
   const spanRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const paneRefs = useRef<Record<'A' | 'B', HTMLDivElement | null>>({ A: null, B: null });
 
   // Reset active match whenever selected pair changes
   useEffect(() => {
@@ -108,10 +109,24 @@ export function ComparisonWorkspace({
 
   const handleSelectMatch = (matchId: string) => {
     setActiveMatchId(matchId);
-    const nodeA = spanRefs.current.get(`A:${matchId}`);
-    const nodeB = spanRefs.current.get(`B:${matchId}`);
-    nodeA?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    nodeB?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    (['A', 'B'] as const).forEach((side) => {
+      const pane = paneRefs.current[side];
+      const node = spanRefs.current.get(`${side}:${matchId}`);
+      if (!pane || !node) return;
+
+      const paneRect = pane.getBoundingClientRect();
+      const nodeRect = node.getBoundingClientRect();
+      const top =
+        pane.scrollTop +
+        nodeRect.top -
+        paneRect.top -
+        (pane.clientHeight - nodeRect.height) / 2;
+      pane.scrollTo({ top, behavior: 'smooth' });
+    });
+  };
+
+  const registerPaneRef = (side: 'A' | 'B', node: HTMLDivElement | null) => {
+    paneRefs.current[side] = node;
   };
 
   const getScoreColors = (score: number) => {
@@ -165,10 +180,24 @@ export function ComparisonWorkspace({
         </button>
       </div>
 
+      <div
+        role="note"
+        aria-label="How to read similarity results"
+        className="flex items-start gap-2.5 rounded-xl border border-[#E6E0F5] bg-[#F8F6FD] px-4 py-3 text-[12.5px] leading-relaxed text-[#5F5B6E]"
+      >
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#7452DA]" aria-hidden="true" />
+        <p>
+          <strong className="font-semibold text-[#363244]">How to read this:</strong> Each row
+          compares the two named submissions. The score shows how much their unique 5-word phrases
+          overlap—not the percentage of an essay copied or proof of misconduct. Select a pair to see
+          its matching passages highlighted in both submissions.
+        </p>
+      </div>
+
       {/* Master-Detail Split Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
         {/* Left Panel: Ranked Pair List */}
-        <div className="lg:col-span-5 rounded-2xl border border-[#EAEBF2] bg-white flex flex-col overflow-hidden min-h-[540px] max-h-[680px]">
+        <div className="xl:col-span-5 rounded-2xl border border-[#EAEBF2] bg-white flex flex-col overflow-hidden min-h-[540px] max-h-[680px]">
           {/* Filter Tabs + Sort Control */}
           <div className="px-4 pt-3.5 border-b border-[#F0F1F6] flex items-center justify-between gap-2">
             <div role="tablist" aria-label="Filter submission pairs" className="flex items-center gap-4">
@@ -327,7 +356,9 @@ export function ComparisonWorkspace({
                     ? `No pairs include “${searchQuery}” under the current filter.`
                     : filterTab === 'reviewed'
                       ? 'Pairs you mark as reviewed will appear here.'
-                      : 'No pairs exceed your current review threshold.'}
+                      : filterTab === 'needs_review'
+                        ? `No pairs are at or above the ${reviewThreshold}% review threshold.`
+                        : 'At least two eligible submissions are needed to create a pair.'}
                 </p>
                 {(searchQuery || filterTab !== 'all') && (
                   <button
@@ -354,6 +385,7 @@ export function ComparisonWorkspace({
                     key={pair.id}
                     type="button"
                     onClick={() => onSelectPair(pair.id)}
+                    aria-label={`Compare ${pair.submissionA.studentName}, file ${pair.submissionA.filename}, with ${pair.submissionB.studentName}, file ${pair.submissionB.filename}: ${pair.similarityScore}% similarity`}
                     aria-current={isSelected ? 'true' : undefined}
                     className={`w-full text-left px-4 py-3.5 flex items-center justify-between gap-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7C5CE6] ${
                       isSelected ? 'bg-[#F4F0FD]' : 'bg-white hover:bg-[#FAF9FE]'
@@ -368,9 +400,21 @@ export function ComparisonWorkspace({
                         {rankLabel}
                       </span>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[13.5px] font-semibold text-[#18181B] truncate">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span
+                            className="truncate text-[13.5px] font-semibold text-[#18181B]"
+                            title={pair.submissionA.studentName}
+                          >
                             {pair.submissionA.studentName}
+                          </span>
+                          <span className="shrink-0 text-[11px] font-medium text-[#8F92A1]">
+                            vs
+                          </span>
+                          <span
+                            className="truncate text-[13.5px] font-semibold text-[#18181B]"
+                            title={pair.submissionB.studentName}
+                          >
+                            {pair.submissionB.studentName}
                           </span>
                           {isReviewed && (
                             <span
@@ -381,15 +425,18 @@ export function ComparisonWorkspace({
                             </span>
                           )}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-1 text-[12.5px] text-[#71717A] truncate">
-                          <span aria-hidden="true" className="text-[#C2C4D0]">
-                            ↳
+                        <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 text-[10.5px] text-[#8F92A1]">
+                          <span className="truncate" title={pair.submissionA.filename}>
+                            {pair.submissionA.filename}
                           </span>
-                          <span className="truncate">{pair.submissionB.studentName}</span>
+                          <span aria-hidden="true">vs</span>
+                          <span className="truncate" title={pair.submissionB.filename}>
+                            {pair.submissionB.filename}
+                          </span>
                         </div>
                         {pair.matchedWords > 0 && (
-                          <div className="mt-1 text-[11px] text-[#8F92A1] tabular-nums">
-                            {pair.matchedWords} matched words · {pair.matches.length}{' '}
+                          <div className="mt-1 text-[11px] text-[#71717A] tabular-nums">
+                            {pair.matchedWords} shared words in {pair.matches.length}{' '}
                             {pair.matches.length === 1 ? 'passage' : 'passages'}
                           </div>
                         )}
@@ -439,7 +486,7 @@ export function ComparisonWorkspace({
         </div>
 
         {/* Right Panel: Side-by-Side Passage Comparison */}
-        <div className="lg:col-span-7 rounded-2xl border border-[#EAEBF2] bg-white flex flex-col overflow-hidden min-h-[540px] max-h-[680px]">
+        <div className="xl:col-span-7 rounded-2xl border border-[#EAEBF2] bg-white flex flex-col overflow-hidden min-h-[540px] max-h-[680px]">
           {!selectedPair ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-10">
               <p className="text-[15px] font-semibold text-[#18181B]">
@@ -462,6 +509,11 @@ export function ComparisonWorkspace({
                     <h3 className="mt-0.5 text-[17px] font-bold text-[#18181B] tracking-[-0.015em]">
                       Passage comparison
                     </h3>
+                    <p className="mt-1 max-w-[420px] text-[12px] leading-relaxed text-[#71717A]">
+                      {selectedPair.submissionA.studentName} ({selectedPair.submissionA.filename})
+                      {' '}vs.{' '}
+                      {selectedPair.submissionB.studentName} ({selectedPair.submissionB.filename})
+                    </p>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
@@ -496,12 +548,12 @@ export function ComparisonWorkspace({
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2 text-[12px] text-[#71717A]">
                     <span
-                      className="w-3 h-3 rounded-[3px] bg-[#FDF0D5] border border-[#EBC98A] inline-block shrink-0"
+                      className="w-3 h-3 rounded-[3px] bg-[#FDE68A] border border-[#D97706] inline-block shrink-0"
                       aria-hidden="true"
                     />
                     <span>
                       {selectedPair.matches.length > 0
-                        ? `Matching passages are highlighted (${selectedPair.matchedWords} matched words)`
+                        ? `${selectedPair.matches.length} shared ${selectedPair.matches.length === 1 ? 'passage' : 'passages'} highlighted (${selectedPair.matchedWords} shared words)`
                         : 'No contiguous shared passages detected between these submissions'}
                     </span>
                   </div>
@@ -536,64 +588,78 @@ export function ComparisonWorkspace({
               </div>
 
               {/* Side-by-Side Essay Columns */}
-              <div className="flex-1 grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#EAEBF2] min-h-0 overflow-hidden">
-                {/* Student A Column */}
-                <div className="flex flex-col min-h-0 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-[#F0F1F6] bg-[#FCFCFE] flex items-center gap-3 shrink-0">
-                    <div className="w-8 h-8 rounded-full bg-[#EFEAFE] text-[#6342D1] text-[11.5px] font-semibold flex items-center justify-center shrink-0">
-                      {getInitials(selectedPair.submissionA.studentName)}
+              <div
+                className="flex-1 min-h-0 overflow-x-auto overflow-y-hidden overlap-scroll"
+                role="group"
+                aria-label="Side-by-side submissions"
+              >
+                <div className="grid h-full min-w-[560px] grid-cols-2 divide-x divide-[#EAEBF2]">
+                  {/* Student A Column */}
+                  <div className="flex min-w-0 flex-col min-h-0 overflow-hidden">
+                    <div className="px-5 py-3.5 border-b border-[#F0F1F6] bg-[#FCFCFE] flex items-center gap-3 shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-[#EFEAFE] text-[#6342D1] text-[11.5px] font-semibold flex items-center justify-center shrink-0">
+                        {getInitials(selectedPair.submissionA.studentName)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[13.5px] font-semibold text-[#18181B] truncate">
+                          {selectedPair.submissionA.studentName}
+                        </div>
+                        <div className="text-[11.5px] text-[#8F92A1] tabular-nums truncate">
+                          Submission A · {selectedPair.submissionA.wordCount} words
+                        </div>
+                        <div className="text-[11px] text-[#8F92A1] truncate">
+                          {selectedPair.submissionA.filename}
+                        </div>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-[13.5px] font-semibold text-[#18181B] truncate">
-                        {selectedPair.submissionA.studentName}
-                      </div>
-                      <div className="text-[11.5px] text-[#8F92A1] tabular-nums truncate">
-                        Submission A · {selectedPair.submissionA.wordCount} words
-                      </div>
+                    <div
+                      ref={(node) => registerPaneRef('A', node)}
+                      className="flex-1 overflow-y-auto px-5 py-4 overlap-scroll"
+                      data-testid="pane-submission-a"
+                    >
+                      <HighlightedText
+                        rawText={selectedPair.submissionA.rawText}
+                        matches={selectedPair.matches}
+                        side="A"
+                        activeMatchId={activeMatchId}
+                        onSelectMatch={handleSelectMatch}
+                        registerSpanRef={registerSpanRef}
+                      />
                     </div>
                   </div>
-                  <div
-                    className="flex-1 overflow-y-auto px-5 py-4 overlap-scroll"
-                    data-testid="pane-submission-a"
-                  >
-                    <HighlightedText
-                      rawText={selectedPair.submissionA.rawText}
-                      matches={selectedPair.matches}
-                      side="A"
-                      activeMatchId={activeMatchId}
-                      onSelectMatch={handleSelectMatch}
-                      registerSpanRef={registerSpanRef}
-                    />
-                  </div>
-                </div>
 
-                {/* Student B Column */}
-                <div className="flex flex-col min-h-0 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-[#F0F1F6] bg-[#FCFCFE] flex items-center gap-3 shrink-0">
-                    <div className="w-8 h-8 rounded-full bg-[#EEF2FF] text-[#4F6CE1] text-[11.5px] font-semibold flex items-center justify-center shrink-0">
-                      {getInitials(selectedPair.submissionB.studentName)}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[13.5px] font-semibold text-[#18181B] truncate">
-                        {selectedPair.submissionB.studentName}
+                  {/* Student B Column */}
+                  <div className="flex min-w-0 flex-col min-h-0 overflow-hidden">
+                    <div className="px-5 py-3.5 border-b border-[#F0F1F6] bg-[#FCFCFE] flex items-center gap-3 shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-[#EEF2FF] text-[#4F6CE1] text-[11.5px] font-semibold flex items-center justify-center shrink-0">
+                        {getInitials(selectedPair.submissionB.studentName)}
                       </div>
-                      <div className="text-[11.5px] text-[#8F92A1] tabular-nums truncate">
-                        Submission B · {selectedPair.submissionB.wordCount} words
+                      <div className="min-w-0">
+                        <div className="text-[13.5px] font-semibold text-[#18181B] truncate">
+                          {selectedPair.submissionB.studentName}
+                        </div>
+                        <div className="text-[11.5px] text-[#8F92A1] tabular-nums truncate">
+                          Submission B · {selectedPair.submissionB.wordCount} words
+                        </div>
+                        <div className="text-[11px] text-[#8F92A1] truncate">
+                          {selectedPair.submissionB.filename}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div
-                    className="flex-1 overflow-y-auto px-5 py-4 overlap-scroll"
-                    data-testid="pane-submission-b"
-                  >
-                    <HighlightedText
-                      rawText={selectedPair.submissionB.rawText}
-                      matches={selectedPair.matches}
-                      side="B"
-                      activeMatchId={activeMatchId}
-                      onSelectMatch={handleSelectMatch}
-                      registerSpanRef={registerSpanRef}
-                    />
+                    <div
+                      ref={(node) => registerPaneRef('B', node)}
+                      className="flex-1 overflow-y-auto px-5 py-4 overlap-scroll"
+                      data-testid="pane-submission-b"
+                    >
+                      <HighlightedText
+                        rawText={selectedPair.submissionB.rawText}
+                        matches={selectedPair.matches}
+                        side="B"
+                        activeMatchId={activeMatchId}
+                        onSelectMatch={handleSelectMatch}
+                        registerSpanRef={registerSpanRef}
+                      />
+                    </div>
                   </div>
                 </div>
               </div>

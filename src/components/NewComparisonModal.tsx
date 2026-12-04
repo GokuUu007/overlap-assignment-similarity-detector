@@ -22,11 +22,19 @@ interface NewComparisonModalProps {
   open: boolean;
   onClose: () => void;
   minWordThreshold: number;
-  onUploadCustomDataset: (dataset: AssignmentDataset, saveToDevice: boolean) => Promise<void> | void;
+  initialTargetFolderId: string | null;
+  datasets: AssignmentDataset[];
+  savedDatasetIds: string[];
+  onUploadCustomDataset: (
+    dataset: AssignmentDataset,
+    targetFolderId: string | null,
+    saveToDevice: boolean
+  ) => Promise<void> | void;
 }
 
 const MAX_FILES = 60;
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB per file
+const NEW_FOLDER_ID = '__new_exam_folder__';
 
 const UPLOAD_MODES: Array<{
   id: UploadMode;
@@ -66,6 +74,9 @@ export function NewComparisonModal({
   open,
   onClose,
   minWordThreshold,
+  initialTargetFolderId,
+  datasets,
+  savedDatasetIds,
   onUploadCustomDataset,
 }: NewComparisonModalProps) {
   const folderInputRef = useRef<HTMLInputElement>(null);
@@ -77,19 +88,24 @@ export function NewComparisonModal({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isReading, setIsReading] = useState(false);
   const [readingProgress, setReadingProgress] = useState<string | null>(null);
-  const [saveToDevice, setSaveToDevice] = useState(false);
+  const [saveToDevice, setSaveToDevice] = useState(true);
+  const [targetFolderId, setTargetFolderId] = useState(NEW_FOLDER_ID);
+  const [folderName, setFolderName] = useState('');
 
   useEffect(() => {
     if (open) {
-      setSaveToDevice(false);
+      setSaveToDevice(true);
+      setTargetFolderId(initialTargetFolderId ?? NEW_FOLDER_ID);
+      setFolderName('');
       setUploadError(null);
     }
-  }, [open]);
+  }, [open, initialTargetFolderId]);
 
   if (!open) return null;
 
   const activeModeConfig = UPLOAD_MODES.find((m) => m.id === mode) ?? UPLOAD_MODES[0];
   const ActiveIcon = activeModeConfig.icon;
+  const targetFolderIsSaved = savedDatasetIds.includes(targetFolderId);
 
   const triggerPicker = () => {
     setUploadError(null);
@@ -150,7 +166,7 @@ export function NewComparisonModal({
         const supported = isAllowedForMode(file.name);
         if (!supported) {
           submissions.push({
-            id: `upload-${Date.now()}-${i}`,
+            id: `upload-${crypto.randomUUID()}`,
             studentName: deriveStudentName(file.name),
             filename: file.name,
             fileType: 'Unsupported file',
@@ -163,7 +179,7 @@ export function NewComparisonModal({
 
         if (file.size > MAX_FILE_BYTES) {
           submissions.push({
-            id: `upload-${Date.now()}-${i}`,
+            id: `upload-${crypto.randomUUID()}`,
             studentName: deriveStudentName(file.name),
             filename: file.name,
             fileType: 'Exceeds 5 MB limit',
@@ -190,12 +206,15 @@ export function NewComparisonModal({
         }
 
         submissions.push({
-          id: `upload-${Date.now()}-${i}`,
+          id: `upload-${crypto.randomUUID()}`,
           studentName: deriveStudentName(file.name),
           filename: file.name,
           fileType: parseFailed ? 'Unreadable file' : getFileFormatLabel(file.name),
           sizeBytes: file.size,
           rawText,
+          ...(ext === 'pdf'
+            ? { originalFile: file.slice(0, file.size, 'application/pdf') }
+            : {}),
           isSupported: !parseFailed,
         });
       }
@@ -216,8 +235,8 @@ export function NewComparisonModal({
             : 'Folder similarity analysis';
 
       const newDataset: AssignmentDataset = {
-        id: `custom-${Date.now()}`,
-        title: datasetTitle,
+        id: `custom-${Date.now()}-${crypto.randomUUID()}`,
+        title: folderName.trim() || datasetTitle,
         courseCode,
         workspaceName: 'Westbridge University',
         subtitle,
@@ -225,9 +244,13 @@ export function NewComparisonModal({
         submissions,
       };
 
-      setReadingProgress(saveToDevice ? 'Saving comparison…' : null);
-      await onUploadCustomDataset(newDataset, saveToDevice);
-      setSaveToDevice(false);
+      const shouldSave = saveToDevice || targetFolderIsSaved;
+      setReadingProgress(shouldSave ? 'Saving exam folder…' : null);
+      await onUploadCustomDataset(
+        newDataset,
+        targetFolderId === NEW_FOLDER_ID ? null : targetFolderId,
+        shouldSave
+      );
       onClose();
     } catch (error) {
       setUploadError(
@@ -288,12 +311,52 @@ export function NewComparisonModal({
           id="new-comparison-title"
           className="text-[22px] font-bold tracking-[-0.025em] text-[#18181B]"
         >
-          A fresh perspective starts here.
+          Create or add to an exam folder
         </h2>
         <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#71717A]">
-          Import a submissions folder, PDF documents, or plain-text files. We&apos;ll compare every
-          eligible pair, right here on your device.
+          Keep each exam&apos;s submissions together. Add files to a folder or start a new one;
+          eligible submissions are compared on this device.
         </p>
+
+        <div className="mt-5 space-y-3">
+          <label className="block">
+            <span className="mb-1.5 block text-[12.5px] font-medium text-[#52525B]">
+              Exam folder
+            </span>
+            <select
+              value={targetFolderId}
+              onChange={(event) => {
+                const nextFolderId = event.target.value;
+                setTargetFolderId(nextFolderId);
+                setSaveToDevice(true);
+              }}
+              className="w-full rounded-xl border border-[#E6E7EF] bg-white px-3 py-2 text-[13px] text-[#18181B] focus:border-[#7C5CE6] focus:outline-none"
+            >
+              <option value={NEW_FOLDER_ID}>Create a new exam folder</option>
+              {datasets.map((dataset) => (
+                <option key={dataset.id} value={dataset.id}>
+                  Add to {dataset.title} ({dataset.submissions.length} files)
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {targetFolderId === NEW_FOLDER_ID && (
+            <label className="block">
+              <span className="mb-1.5 block text-[12.5px] font-medium text-[#52525B]">
+                New folder name
+              </span>
+              <input
+                type="text"
+                value={folderName}
+                onChange={(event) => setFolderName(event.target.value)}
+                placeholder="e.g. Biology midterm, Fall 2026"
+                maxLength={80}
+                className="w-full rounded-xl border border-[#E6E7EF] bg-white px-3 py-2 text-[13px] text-[#18181B] placeholder:text-[#9CA3AF] focus:border-[#7C5CE6] focus:outline-none"
+              />
+            </label>
+          )}
+        </div>
 
         {/* 3-Format Mode Selector: Folder | PDF (.pdf) | Text (.txt) */}
         <div
@@ -389,16 +452,19 @@ export function NewComparisonModal({
         <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-[#E8E4F3] bg-white p-3.5">
           <input
             type="checkbox"
-            checked={saveToDevice}
+            checked={saveToDevice || targetFolderIsSaved}
+            disabled={targetFolderIsSaved}
             onChange={(e) => setSaveToDevice(e.target.checked)}
             className="mt-0.5 h-4 w-4 accent-[#7C5CE6]"
           />
           <span>
             <span className="block text-[13px] font-medium text-[#27272A]">
-              Save this comparison on this device
+              Keep this exam folder saved on this device
             </span>
             <span className="mt-0.5 block text-[12px] leading-relaxed text-[#71717A]">
-              Keep submissions and review progress here for next time. Nothing is uploaded.
+              {targetFolderIsSaved
+                ? 'This folder is already saved; new submissions will be kept with it.'
+                : 'Checked by default. Uncheck to keep this folder only until you close the app. PDFs are stored locally, not uploaded.'}
             </span>
           </span>
         </label>
