@@ -12,7 +12,7 @@ export function HowItWorksModal({ open, onClose }: HowItWorksModalProps) {
     {
       icon: ShieldCheck,
       title: '1. Private, local processing',
-      body: 'Every submission stays in your browser memory. Files are never uploaded to external servers or stored in third-party databases.',
+      body: 'Files are processed in your browser and never uploaded. You can optionally save a comparison on this device; saved data stays in browser storage and is scoped to your account.',
     },
     {
       icon: Filter,

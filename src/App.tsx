@@ -25,6 +25,7 @@ import { HowItWorksModal } from './components/HowItWorksModal';
 import { LoginPage } from './components/LoginPage';
 import { ProfileModal } from './components/ProfileModal';
 import { supabase, setRememberSession } from './lib/supabase';
+import { loadSavedComparisons, saveComparison, type SavedComparison } from './lib/similarity/savedComparisons';
 import type { User } from '@supabase/supabase-js';
 
 const authRedirectUrl =
@@ -68,6 +69,12 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [showResendConfirmation, setShowResendConfirmation] = useState(false);
   const [datasets, setDatasets] = useState<AssignmentDataset[]>([]);
+  const [savedComparisonsByDataset, setSavedComparisonsByDataset] = useState<
+    Record<string, SavedComparison>
+  >({});
+  const [savedComparisonIds, setSavedComparisonIds] = useState<string[]>([]);
+  const [savedDataUserId, setSavedDataUserId] = useState<string | null>(null);
+  const [comparisonStorageError, setComparisonStorageError] = useState('');
   const [activeDatasetId, setActiveDatasetId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('review');
 
@@ -95,6 +102,10 @@ export default function App() {
 
   useEffect(() => {
     setDatasets([]);
+    setSavedComparisonsByDataset({});
+    setSavedComparisonIds([]);
+    setSavedDataUserId(null);
+    setComparisonStorageError('');
     setActiveDatasetId('');
     setReviewedByDataset({});
     setFilterTab('all');
@@ -116,10 +127,113 @@ export default function App() {
     setAuthError('');
   }, [user?.id]);
 
+  useEffect(() => {
+    const userId = user?.id;
+    if (!userId) return;
+
+    let active = true;
+    void loadSavedComparisons(userId)
+      .then((comparisons) => {
+        if (!active) return;
+        const sortedComparisons = comparisons.sort((a, b) =>
+          b.dataset.id.localeCompare(a.dataset.id)
+        );
+        setDatasets(sortedComparisons.map((comparison) => comparison.dataset));
+        setSavedComparisonsByDataset(
+          Object.fromEntries(
+            sortedComparisons.map((comparison) => [comparison.dataset.id, comparison])
+          )
+        );
+        setSavedComparisonIds(sortedComparisons.map((comparison) => comparison.dataset.id));
+        if (sortedComparisons.length > 0) {
+          const mostRecent = sortedComparisons[0];
+          setActiveDatasetId(mostRecent.dataset.id);
+          setReviewThreshold(mostRecent.reviewThreshold);
+          setMinWordThreshold(mostRecent.minWordThreshold);
+          setBoilerplateEnabled(mostRecent.boilerplateEnabled);
+          setBoilerplateText(mostRecent.boilerplateText);
+          setReviewedByDataset(
+            Object.fromEntries(
+              sortedComparisons.map((comparison) => [
+                comparison.dataset.id,
+                comparison.reviewedPairIds,
+              ])
+            )
+          );
+        }
+        setComparisonStorageError('');
+        setSavedDataUserId(userId);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setComparisonStorageError(
+          error instanceof Error ? error.message : 'Could not load saved comparisons from this device.'
+        );
+        setSavedDataUserId(userId);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
   const activeDataset = useMemo(
     () => datasets.find((d) => d.id === activeDatasetId) ?? EMPTY_DATASET,
     [datasets, activeDatasetId]
   );
+
+  useEffect(() => {
+    if (
+      !user?.id ||
+      savedDataUserId !== user.id ||
+      !activeDataset.id ||
+      !savedComparisonIds.includes(activeDataset.id)
+    ) {
+      return;
+    }
+
+    const comparison: SavedComparison = {
+      id: `${user.id}:${activeDataset.id}`,
+      userId: user.id,
+      dataset: activeDataset,
+      reviewThreshold,
+      minWordThreshold,
+      boilerplateEnabled,
+      boilerplateText,
+      reviewedPairIds: reviewedByDataset[activeDataset.id] ?? [],
+    };
+
+    let active = true;
+    void saveComparison(comparison)
+      .then(() => {
+        if (!active) return;
+        setSavedComparisonsByDataset((previous) => ({
+          ...previous,
+          [activeDataset.id]: comparison,
+        }));
+        setComparisonStorageError('');
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setComparisonStorageError(
+          error instanceof Error ? error.message : 'Could not save this comparison on this device.'
+        );
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    activeDataset,
+    boilerplateEnabled,
+    boilerplateText,
+    minWordThreshold,
+    reviewThreshold,
+    reviewedByDataset,
+    savedComparisonIds,
+    savedDataUserId,
+    user?.id,
+  ]);
 
   useEffect(() => {
     if (!supabase) {
@@ -244,15 +358,50 @@ export default function App() {
   const handleSelectDataset = (datasetId: string) => {
     const next = datasets.find((d) => d.id === datasetId);
     if (!next) return;
+    const savedComparison = savedComparisonsByDataset[datasetId];
     setActiveDatasetId(datasetId);
     setSelectedPairId(null);
     setSearchQuery('');
     setFilterTab('all');
-    setBoilerplateEnabled(false);
-    setBoilerplateText(next.defaultBoilerplate ?? '');
+    setBoilerplateEnabled(savedComparison?.boilerplateEnabled ?? false);
+    setBoilerplateText(savedComparison?.boilerplateText ?? next.defaultBoilerplate ?? '');
+    if (savedComparison) {
+      setReviewThreshold(savedComparison.reviewThreshold);
+      setMinWordThreshold(savedComparison.minWordThreshold);
+      setReviewedByDataset((previous) => ({
+        ...previous,
+        [datasetId]: savedComparison.reviewedPairIds,
+      }));
+    }
   };
 
-  const handleUploadCustomDataset = (newDataset: AssignmentDataset) => {
+  const handleUploadCustomDataset = async (
+    newDataset: AssignmentDataset,
+    saveToDevice: boolean
+  ) => {
+    if (saveToDevice) {
+      if (!user?.id) throw new Error('Sign in before saving a comparison on this device.');
+      const comparison: SavedComparison = {
+        id: `${user.id}:${newDataset.id}`,
+        userId: user.id,
+        dataset: newDataset,
+        reviewThreshold,
+        minWordThreshold,
+        boilerplateEnabled: false,
+        boilerplateText: '',
+        reviewedPairIds: [],
+      };
+      await saveComparison(comparison);
+      setSavedComparisonsByDataset((previous) => ({
+        ...previous,
+        [newDataset.id]: comparison,
+      }));
+      setSavedComparisonIds((previous) =>
+        previous.includes(newDataset.id) ? previous : [...previous, newDataset.id]
+      );
+      setComparisonStorageError('');
+    }
+
     setDatasets((prev) => [newDataset, ...prev]);
     setActiveDatasetId(newDataset.id);
     setSelectedPairId(null);
@@ -400,6 +549,14 @@ export default function App() {
     );
   }
 
+  if (savedDataUserId !== user.id) {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-[#FAFAFC] text-[13px] text-[#71717A]">
+        Loading your saved comparisons…
+      </main>
+    );
+  }
+
   return (
     <div className="min-h-screen flex bg-[#FAFAFC] text-[#18181B]">
       {/* Left Workspace Sidebar */}
@@ -446,6 +603,15 @@ export default function App() {
               <span>New comparison</span>
             </button>
           </div>
+
+          {comparisonStorageError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#F5C6CB] bg-[#FFF5F5] px-4 py-3 text-[13px] text-[#B91C1C]"
+            >
+              Saved comparison storage: {comparisonStorageError}
+            </div>
+          )}
 
           {/* Active Assignment Context Banner */}
           <AssignmentBanner

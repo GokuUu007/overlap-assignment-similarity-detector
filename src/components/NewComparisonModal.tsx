@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import {
   Folder,
   FileText,
@@ -22,7 +22,7 @@ interface NewComparisonModalProps {
   open: boolean;
   onClose: () => void;
   minWordThreshold: number;
-  onUploadCustomDataset: (dataset: AssignmentDataset) => void;
+  onUploadCustomDataset: (dataset: AssignmentDataset, saveToDevice: boolean) => Promise<void> | void;
 }
 
 const MAX_FILES = 60;
@@ -77,6 +77,14 @@ export function NewComparisonModal({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isReading, setIsReading] = useState(false);
   const [readingProgress, setReadingProgress] = useState<string | null>(null);
+  const [saveToDevice, setSaveToDevice] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setSaveToDevice(false);
+      setUploadError(null);
+    }
+  }, [open]);
 
   if (!open) return null;
 
@@ -217,10 +225,16 @@ export function NewComparisonModal({
         submissions,
       };
 
-      onUploadCustomDataset(newDataset);
+      setReadingProgress(saveToDevice ? 'Saving comparison…' : null);
+      await onUploadCustomDataset(newDataset, saveToDevice);
+      setSaveToDevice(false);
       onClose();
-    } catch {
-      setUploadError('Could not read one or more selected files. Please check your files and try again.');
+    } catch (error) {
+      setUploadError(
+        error instanceof Error
+          ? error.message
+          : 'Could not read one or more selected files. Please check your files and try again.'
+      );
     } finally {
       setIsReading(false);
       setReadingProgress(null);
@@ -372,6 +386,23 @@ export function NewComparisonModal({
           <p className="mt-1 text-[11.5px] text-[#9CA3AF]">{activeModeConfig.limits}</p>
         </div>
 
+        <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-[#E8E4F3] bg-white p-3.5">
+          <input
+            type="checkbox"
+            checked={saveToDevice}
+            onChange={(e) => setSaveToDevice(e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-[#7C5CE6]"
+          />
+          <span>
+            <span className="block text-[13px] font-medium text-[#27272A]">
+              Save this comparison on this device
+            </span>
+            <span className="mt-0.5 block text-[12px] leading-relaxed text-[#71717A]">
+              Keep submissions and review progress here for next time. Nothing is uploaded.
+            </span>
+          </span>
+        </label>
+
         {uploadError && (
           <div
             role="alert"
@@ -393,7 +424,7 @@ export function NewComparisonModal({
         {/* Privacy reassurance footer */}
         <div className="mt-4 flex items-center justify-center gap-1.5 text-[12px] text-[#8F92A1]">
           <ShieldCheck className="w-3.5 h-3.5 text-[#7C5CE6]" aria-hidden="true" />
-          <span>Private, local analysis. No uploads. No storage.</span>
+          <span>Private, local analysis. Files are never uploaded.</span>
         </div>
       </div>
     </div>
