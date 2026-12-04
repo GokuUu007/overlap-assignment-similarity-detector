@@ -69,7 +69,7 @@ export function KpiStrip({
             {pairsCompared}
           </span>
         </div>
-        <p className="mt-2.5 text-[12px] text-[#8F92A1]">Every eligible pair checked</p>
+        <p className="mt-2.5 text-[12px] text-[#8F92A1]">Valid two-submission combinations checked</p>
       </div>
 
       {/* Card 3: Flagged for review */}
@@ -96,7 +96,7 @@ export function KpiStrip({
           </span>
         </div>
         <p className="mt-2.5 text-[12px] text-[#8F92A1] tabular-nums">
-          Above {reviewThreshold}% similarity
+          Pairs at or above {reviewThreshold}%
         </p>
       </button>
 

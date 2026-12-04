@@ -165,6 +165,20 @@ export function ComparisonWorkspace({
         </button>
       </div>
 
+      <div
+        role="note"
+        aria-label="How to read similarity results"
+        className="flex items-start gap-2.5 rounded-xl border border-[#E6E0F5] bg-[#F8F6FD] px-4 py-3 text-[12.5px] leading-relaxed text-[#5F5B6E]"
+      >
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#7452DA]" aria-hidden="true" />
+        <p>
+          <strong className="font-semibold text-[#363244]">How to read this:</strong> Each row
+          compares the two named submissions. The score shows how much their unique 5-word phrases
+          overlap—not the percentage of an essay copied or proof of misconduct. Select a pair to see
+          its matching passages highlighted in both submissions.
+        </p>
+      </div>
+
       {/* Master-Detail Split Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Left Panel: Ranked Pair List */}
@@ -327,7 +341,9 @@ export function ComparisonWorkspace({
                     ? `No pairs include “${searchQuery}” under the current filter.`
                     : filterTab === 'reviewed'
                       ? 'Pairs you mark as reviewed will appear here.'
-                      : 'No pairs exceed your current review threshold.'}
+                      : filterTab === 'needs_review'
+                        ? `No pairs are at or above the ${reviewThreshold}% review threshold.`
+                        : 'At least two eligible submissions are needed to create a pair.'}
                 </p>
                 {(searchQuery || filterTab !== 'all') && (
                   <button
@@ -354,6 +370,7 @@ export function ComparisonWorkspace({
                     key={pair.id}
                     type="button"
                     onClick={() => onSelectPair(pair.id)}
+                    aria-label={`Compare ${pair.submissionA.studentName}, file ${pair.submissionA.filename}, with ${pair.submissionB.studentName}, file ${pair.submissionB.filename}: ${pair.similarityScore}% similarity`}
                     aria-current={isSelected ? 'true' : undefined}
                     className={`w-full text-left px-4 py-3.5 flex items-center justify-between gap-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7C5CE6] ${
                       isSelected ? 'bg-[#F4F0FD]' : 'bg-white hover:bg-[#FAF9FE]'
@@ -368,9 +385,21 @@ export function ComparisonWorkspace({
                         {rankLabel}
                       </span>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[13.5px] font-semibold text-[#18181B] truncate">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span
+                            className="truncate text-[13.5px] font-semibold text-[#18181B]"
+                            title={pair.submissionA.studentName}
+                          >
                             {pair.submissionA.studentName}
+                          </span>
+                          <span className="shrink-0 text-[11px] font-medium text-[#8F92A1]">
+                            vs
+                          </span>
+                          <span
+                            className="truncate text-[13.5px] font-semibold text-[#18181B]"
+                            title={pair.submissionB.studentName}
+                          >
+                            {pair.submissionB.studentName}
                           </span>
                           {isReviewed && (
                             <span
@@ -381,15 +410,18 @@ export function ComparisonWorkspace({
                             </span>
                           )}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-1 text-[12.5px] text-[#71717A] truncate">
-                          <span aria-hidden="true" className="text-[#C2C4D0]">
-                            ↳
+                        <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 text-[10.5px] text-[#8F92A1]">
+                          <span className="truncate" title={pair.submissionA.filename}>
+                            {pair.submissionA.filename}
                           </span>
-                          <span className="truncate">{pair.submissionB.studentName}</span>
+                          <span aria-hidden="true">vs</span>
+                          <span className="truncate" title={pair.submissionB.filename}>
+                            {pair.submissionB.filename}
+                          </span>
                         </div>
                         {pair.matchedWords > 0 && (
-                          <div className="mt-1 text-[11px] text-[#8F92A1] tabular-nums">
-                            {pair.matchedWords} matched words · {pair.matches.length}{' '}
+                          <div className="mt-1 text-[11px] text-[#71717A] tabular-nums">
+                            {pair.matchedWords} shared words in {pair.matches.length}{' '}
                             {pair.matches.length === 1 ? 'passage' : 'passages'}
                           </div>
                         )}
@@ -462,6 +494,11 @@ export function ComparisonWorkspace({
                     <h3 className="mt-0.5 text-[17px] font-bold text-[#18181B] tracking-[-0.015em]">
                       Passage comparison
                     </h3>
+                    <p className="mt-1 max-w-[420px] text-[12px] leading-relaxed text-[#71717A]">
+                      {selectedPair.submissionA.studentName} ({selectedPair.submissionA.filename})
+                      {' '}vs.{' '}
+                      {selectedPair.submissionB.studentName} ({selectedPair.submissionB.filename})
+                    </p>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
@@ -501,7 +538,7 @@ export function ComparisonWorkspace({
                     />
                     <span>
                       {selectedPair.matches.length > 0
-                        ? `Matching passages are highlighted (${selectedPair.matchedWords} matched words)`
+                        ? `${selectedPair.matches.length} shared ${selectedPair.matches.length === 1 ? 'passage' : 'passages'} highlighted (${selectedPair.matchedWords} shared words)`
                         : 'No contiguous shared passages detected between these submissions'}
                     </span>
                   </div>
