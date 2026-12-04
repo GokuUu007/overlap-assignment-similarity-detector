@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   FileText,
   FolderOpen,
@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   AlertCircle,
   Trash2,
+  Download,
 } from 'lucide-react';
 import type { ComparisonPair, TriagedSubmission } from '../types/similarity';
 import { getInitials } from '../lib/similarity/triage';
@@ -15,6 +16,8 @@ interface SubmissionsViewProps {
   validSubmissions: TriagedSubmission[];
   excludedSubmissions: TriagedSubmission[];
   pairs: ComparisonPair[];
+  folderName: string;
+  folderSaved: boolean;
   minWordThreshold: number;
   reviewThreshold: number;
   onOpenImportModal: () => void;
@@ -28,6 +31,8 @@ export function SubmissionsView({
   validSubmissions,
   excludedSubmissions,
   pairs,
+  folderName,
+  folderSaved,
   minWordThreshold,
   reviewThreshold,
   onOpenImportModal,
@@ -37,6 +42,10 @@ export function SubmissionsView({
   const [filter, setFilter] = useState<SubmissionFilter>('all');
   const [query, setQuery] = useState('');
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const [originalFileUrl, setOriginalFileUrl] = useState<{
+    submissionId: string;
+    url: string;
+  } | null>(null);
 
   const allSubmissions = useMemo(
     () => [...validSubmissions, ...excludedSubmissions],
@@ -79,6 +88,17 @@ export function SubmissionsView({
     [allSubmissions, previewId]
   );
 
+  useEffect(() => {
+    if (!previewSubmission?.originalFile) {
+      setOriginalFileUrl(null);
+      return;
+    }
+
+    const url = URL.createObjectURL(previewSubmission.originalFile);
+    setOriginalFileUrl({ submissionId: previewSubmission.id, url });
+    return () => URL.revokeObjectURL(url);
+  }, [previewSubmission?.id, previewSubmission?.originalFile]);
+
   const relatedPairs = useMemo(() => {
     if (!previewSubmission || previewSubmission.status !== 'valid') return [];
     return pairs
@@ -113,9 +133,19 @@ export function SubmissionsView({
               <span className="font-mono tabular-nums text-[12.5px] text-[#71717A]">
                 {allSubmissions.length}
               </span>
+              <span
+                className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                  folderSaved
+                    ? 'bg-[#EAF7EF] text-[#15803D]'
+                    : 'bg-[#FEF5E7] text-[#B45309]'
+                }`}
+              >
+                {folderSaved ? 'Saved on this device' : 'Session only'}
+              </span>
             </div>
             <p className="mt-1 text-[13px] text-[#71717A] tabular-nums">
-              Files under {minWordThreshold} words are excluded to prevent unreliable scores.
+              Folder: <span className="font-medium text-[#52525B]">{folderName}</span>. Files under{' '}
+              {minWordThreshold} words are excluded to prevent unreliable scores.
             </p>
           </div>
 
@@ -327,6 +357,41 @@ export function SubmissionsView({
                   <p>{previewSubmission.exclusionReason}</p>
                 </div>
               )}
+
+              {previewSubmission.originalFile &&
+                originalFileUrl?.submissionId === previewSubmission.id && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E6E0F5] bg-[#FAF9FE] p-4">
+                    <div>
+                      <div className="text-[13px] font-semibold text-[#27272A]">
+                        Original PDF{' '}
+                        {folderSaved ? 'saved in this folder' : 'available this session'}
+                      </div>
+                      <p className="mt-0.5 text-[12px] text-[#71717A]">
+                        {folderSaved
+                          ? 'Available next time on this device. The extracted text below is used for comparison.'
+                          : 'Save this exam folder on this device to keep it after closing the app.'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={originalFileUrl.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-lg border border-[#DAD3EC] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#5B3CC4] hover:bg-[#F4F0FD]"
+                      >
+                        Open PDF
+                      </a>
+                      <a
+                        href={originalFileUrl.url}
+                        download={previewSubmission.filename}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#7C5CE6] px-3 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#6A4AD6]"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        Download
+                      </a>
+                    </div>
+                  </div>
+                )}
 
               <div>
                 <div className="text-[12px] font-semibold text-[#71717A] mb-2">

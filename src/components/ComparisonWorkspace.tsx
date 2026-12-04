@@ -70,6 +70,7 @@ export function ComparisonWorkspace({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const sortMenuRef = useRef<HTMLDivElement>(null);
   const spanRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const paneRefs = useRef<Record<'A' | 'B', HTMLDivElement | null>>({ A: null, B: null });
 
   // Reset active match whenever selected pair changes
   useEffect(() => {
@@ -108,10 +109,24 @@ export function ComparisonWorkspace({
 
   const handleSelectMatch = (matchId: string) => {
     setActiveMatchId(matchId);
-    const nodeA = spanRefs.current.get(`A:${matchId}`);
-    const nodeB = spanRefs.current.get(`B:${matchId}`);
-    nodeA?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    nodeB?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    (['A', 'B'] as const).forEach((side) => {
+      const pane = paneRefs.current[side];
+      const node = spanRefs.current.get(`${side}:${matchId}`);
+      if (!pane || !node) return;
+
+      const paneRect = pane.getBoundingClientRect();
+      const nodeRect = node.getBoundingClientRect();
+      const top =
+        pane.scrollTop +
+        nodeRect.top -
+        paneRect.top -
+        (pane.clientHeight - nodeRect.height) / 2;
+      pane.scrollTo({ top, behavior: 'smooth' });
+    });
+  };
+
+  const registerPaneRef = (side: 'A' | 'B', node: HTMLDivElement | null) => {
+    paneRefs.current[side] = node;
   };
 
   const getScoreColors = (score: number) => {
@@ -180,9 +195,9 @@ export function ComparisonWorkspace({
       </div>
 
       {/* Master-Detail Split Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
         {/* Left Panel: Ranked Pair List */}
-        <div className="lg:col-span-5 rounded-2xl border border-[#EAEBF2] bg-white flex flex-col overflow-hidden min-h-[540px] max-h-[680px]">
+        <div className="xl:col-span-5 rounded-2xl border border-[#EAEBF2] bg-white flex flex-col overflow-hidden min-h-[540px] max-h-[680px]">
           {/* Filter Tabs + Sort Control */}
           <div className="px-4 pt-3.5 border-b border-[#F0F1F6] flex items-center justify-between gap-2">
             <div role="tablist" aria-label="Filter submission pairs" className="flex items-center gap-4">
@@ -471,7 +486,7 @@ export function ComparisonWorkspace({
         </div>
 
         {/* Right Panel: Side-by-Side Passage Comparison */}
-        <div className="lg:col-span-7 rounded-2xl border border-[#EAEBF2] bg-white flex flex-col overflow-hidden min-h-[540px] max-h-[680px]">
+        <div className="xl:col-span-7 rounded-2xl border border-[#EAEBF2] bg-white flex flex-col overflow-hidden min-h-[540px] max-h-[680px]">
           {!selectedPair ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-10">
               <p className="text-[15px] font-semibold text-[#18181B]">
@@ -573,64 +588,78 @@ export function ComparisonWorkspace({
               </div>
 
               {/* Side-by-Side Essay Columns */}
-              <div className="flex-1 grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#EAEBF2] min-h-0 overflow-hidden">
-                {/* Student A Column */}
-                <div className="flex flex-col min-h-0 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-[#F0F1F6] bg-[#FCFCFE] flex items-center gap-3 shrink-0">
-                    <div className="w-8 h-8 rounded-full bg-[#EFEAFE] text-[#6342D1] text-[11.5px] font-semibold flex items-center justify-center shrink-0">
-                      {getInitials(selectedPair.submissionA.studentName)}
+              <div
+                className="flex-1 min-h-0 overflow-x-auto overflow-y-hidden overlap-scroll"
+                role="group"
+                aria-label="Side-by-side submissions"
+              >
+                <div className="grid h-full min-w-[560px] grid-cols-2 divide-x divide-[#EAEBF2]">
+                  {/* Student A Column */}
+                  <div className="flex min-w-0 flex-col min-h-0 overflow-hidden">
+                    <div className="px-5 py-3.5 border-b border-[#F0F1F6] bg-[#FCFCFE] flex items-center gap-3 shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-[#EFEAFE] text-[#6342D1] text-[11.5px] font-semibold flex items-center justify-center shrink-0">
+                        {getInitials(selectedPair.submissionA.studentName)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[13.5px] font-semibold text-[#18181B] truncate">
+                          {selectedPair.submissionA.studentName}
+                        </div>
+                        <div className="text-[11.5px] text-[#8F92A1] tabular-nums truncate">
+                          Submission A · {selectedPair.submissionA.wordCount} words
+                        </div>
+                        <div className="text-[11px] text-[#8F92A1] truncate">
+                          {selectedPair.submissionA.filename}
+                        </div>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-[13.5px] font-semibold text-[#18181B] truncate">
-                        {selectedPair.submissionA.studentName}
-                      </div>
-                      <div className="text-[11.5px] text-[#8F92A1] tabular-nums truncate">
-                        Submission A · {selectedPair.submissionA.wordCount} words
-                      </div>
+                    <div
+                      ref={(node) => registerPaneRef('A', node)}
+                      className="flex-1 overflow-y-auto px-5 py-4 overlap-scroll"
+                      data-testid="pane-submission-a"
+                    >
+                      <HighlightedText
+                        rawText={selectedPair.submissionA.rawText}
+                        matches={selectedPair.matches}
+                        side="A"
+                        activeMatchId={activeMatchId}
+                        onSelectMatch={handleSelectMatch}
+                        registerSpanRef={registerSpanRef}
+                      />
                     </div>
                   </div>
-                  <div
-                    className="flex-1 overflow-y-auto px-5 py-4 overlap-scroll"
-                    data-testid="pane-submission-a"
-                  >
-                    <HighlightedText
-                      rawText={selectedPair.submissionA.rawText}
-                      matches={selectedPair.matches}
-                      side="A"
-                      activeMatchId={activeMatchId}
-                      onSelectMatch={handleSelectMatch}
-                      registerSpanRef={registerSpanRef}
-                    />
-                  </div>
-                </div>
 
-                {/* Student B Column */}
-                <div className="flex flex-col min-h-0 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-[#F0F1F6] bg-[#FCFCFE] flex items-center gap-3 shrink-0">
-                    <div className="w-8 h-8 rounded-full bg-[#EEF2FF] text-[#4F6CE1] text-[11.5px] font-semibold flex items-center justify-center shrink-0">
-                      {getInitials(selectedPair.submissionB.studentName)}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[13.5px] font-semibold text-[#18181B] truncate">
-                        {selectedPair.submissionB.studentName}
+                  {/* Student B Column */}
+                  <div className="flex min-w-0 flex-col min-h-0 overflow-hidden">
+                    <div className="px-5 py-3.5 border-b border-[#F0F1F6] bg-[#FCFCFE] flex items-center gap-3 shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-[#EEF2FF] text-[#4F6CE1] text-[11.5px] font-semibold flex items-center justify-center shrink-0">
+                        {getInitials(selectedPair.submissionB.studentName)}
                       </div>
-                      <div className="text-[11.5px] text-[#8F92A1] tabular-nums truncate">
-                        Submission B · {selectedPair.submissionB.wordCount} words
+                      <div className="min-w-0">
+                        <div className="text-[13.5px] font-semibold text-[#18181B] truncate">
+                          {selectedPair.submissionB.studentName}
+                        </div>
+                        <div className="text-[11.5px] text-[#8F92A1] tabular-nums truncate">
+                          Submission B · {selectedPair.submissionB.wordCount} words
+                        </div>
+                        <div className="text-[11px] text-[#8F92A1] truncate">
+                          {selectedPair.submissionB.filename}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div
-                    className="flex-1 overflow-y-auto px-5 py-4 overlap-scroll"
-                    data-testid="pane-submission-b"
-                  >
-                    <HighlightedText
-                      rawText={selectedPair.submissionB.rawText}
-                      matches={selectedPair.matches}
-                      side="B"
-                      activeMatchId={activeMatchId}
-                      onSelectMatch={handleSelectMatch}
-                      registerSpanRef={registerSpanRef}
-                    />
+                    <div
+                      ref={(node) => registerPaneRef('B', node)}
+                      className="flex-1 overflow-y-auto px-5 py-4 overlap-scroll"
+                      data-testid="pane-submission-b"
+                    >
+                      <HighlightedText
+                        rawText={selectedPair.submissionB.rawText}
+                        matches={selectedPair.matches}
+                        side="B"
+                        activeMatchId={activeMatchId}
+                        onSelectMatch={handleSelectMatch}
+                        registerSpanRef={registerSpanRef}
+                      />
+                    </div>
                   </div>
                 </div>
               </div>

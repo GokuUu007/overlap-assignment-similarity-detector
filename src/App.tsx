@@ -25,7 +25,12 @@ import { HowItWorksModal } from './components/HowItWorksModal';
 import { LoginPage } from './components/LoginPage';
 import { ProfileModal } from './components/ProfileModal';
 import { supabase, setRememberSession } from './lib/supabase';
-import { loadSavedComparisons, saveComparison, type SavedComparison } from './lib/similarity/savedComparisons';
+import {
+  appendSubmissionsToDataset,
+  loadSavedComparisons,
+  saveComparison,
+  type SavedComparison,
+} from './lib/similarity/savedComparisons';
 import type { User } from '@supabase/supabase-js';
 
 const authRedirectUrl =
@@ -96,6 +101,9 @@ export default function App() {
   // Modals & drawers
   const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
   const [newComparisonOpen, setNewComparisonOpen] = useState<boolean>(false);
+  const [initialUploadTargetFolderId, setInitialUploadTargetFolderId] = useState<string | null>(
+    null
+  );
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [howItWorksOpen, setHowItWorksOpen] = useState<boolean>(false);
   const [profileOpen, setProfileOpen] = useState<boolean>(false);
@@ -121,6 +129,7 @@ export default function App() {
     setActiveTab('review');
     setMobileNavOpen(false);
     setNewComparisonOpen(false);
+    setInitialUploadTargetFolderId(null);
     setSettingsOpen(false);
     setHowItWorksOpen(false);
     setProfileOpen(false);
@@ -377,39 +386,76 @@ export default function App() {
 
   const handleUploadCustomDataset = async (
     newDataset: AssignmentDataset,
+    targetFolderId: string | null,
     saveToDevice: boolean
   ) => {
-    if (saveToDevice) {
-      if (!user?.id) throw new Error('Sign in before saving a comparison on this device.');
-      const comparison: SavedComparison = {
-        id: `${user.id}:${newDataset.id}`,
+    const targetDataset = targetFolderId
+      ? datasets.find((dataset) => dataset.id === targetFolderId)
+      : undefined;
+    if (targetFolderId && !targetDataset) {
+      throw new Error('The selected exam folder is no longer available. Please choose another one.');
+    }
+
+    const dataset = targetDataset
+      ? appendSubmissionsToDataset(targetDataset, newDataset.submissions)
+      : newDataset;
+    const savedComparison = savedComparisonsByDataset[dataset.id];
+    const shouldSave = saveToDevice || savedComparisonIds.includes(dataset.id);
+    const folderSettings = {
+      reviewThreshold: savedComparison?.reviewThreshold ?? reviewThreshold,
+      minWordThreshold: savedComparison?.minWordThreshold ?? minWordThreshold,
+      boilerplateEnabled: savedComparison?.boilerplateEnabled ?? false,
+      boilerplateText: savedComparison?.boilerplateText ?? '',
+      reviewedPairIds: savedComparison?.reviewedPairIds ?? reviewedByDataset[dataset.id] ?? [],
+    };
+
+    if (shouldSave) {
+      if (!user?.id) throw new Error('Sign in before saving an exam folder on this device.');
+      const updatedComparison: SavedComparison = {
+        id: `${user.id}:${dataset.id}`,
         userId: user.id,
-        dataset: newDataset,
-        reviewThreshold,
-        minWordThreshold,
-        boilerplateEnabled: false,
-        boilerplateText: '',
-        reviewedPairIds: [],
+        dataset,
+        ...folderSettings,
       };
-      await saveComparison(comparison);
+      await saveComparison(updatedComparison);
       setSavedComparisonsByDataset((previous) => ({
         ...previous,
-        [newDataset.id]: comparison,
+        [dataset.id]: updatedComparison,
       }));
       setSavedComparisonIds((previous) =>
-        previous.includes(newDataset.id) ? previous : [...previous, newDataset.id]
+        previous.includes(dataset.id) ? previous : [...previous, dataset.id]
       );
       setComparisonStorageError('');
     }
 
-    setDatasets((prev) => [newDataset, ...prev]);
-    setActiveDatasetId(newDataset.id);
+    setDatasets((previous) =>
+      targetDataset
+        ? previous.map((item) => (item.id === dataset.id ? dataset : item))
+        : [dataset, ...previous]
+    );
+    setActiveDatasetId(dataset.id);
     setSelectedPairId(null);
     setSearchQuery('');
     setFilterTab('all');
-    setBoilerplateEnabled(false);
-    setBoilerplateText('');
+    setReviewThreshold(folderSettings.reviewThreshold);
+    setMinWordThreshold(folderSettings.minWordThreshold);
+    setBoilerplateEnabled(folderSettings.boilerplateEnabled);
+    setBoilerplateText(folderSettings.boilerplateText);
+    setReviewedByDataset((previous) => ({
+      ...previous,
+      [dataset.id]: folderSettings.reviewedPairIds,
+    }));
     setActiveTab('review');
+  };
+
+  const openNewExamFolder = () => {
+    setInitialUploadTargetFolderId(null);
+    setNewComparisonOpen(true);
+  };
+
+  const openAddSubmissionsToActiveFolder = () => {
+    setInitialUploadTargetFolderId(activeDataset.id || null);
+    setNewComparisonOpen(true);
   };
 
   const handleDeleteSubmission = (submissionId: string) => {
@@ -596,11 +642,11 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setNewComparisonOpen(true)}
+              onClick={openNewExamFolder}
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#7C5CE6] hover:bg-[#6A4AD6] text-white text-[13.5px] font-semibold transition-colors shadow-xs whitespace-nowrap shrink-0 self-start sm:self-auto"
             >
               <Plus className="w-4 h-4" />
-              <span>New comparison</span>
+              <span>New exam folder</span>
             </button>
           </div>
 
@@ -681,9 +727,11 @@ export default function App() {
               validSubmissions={validSubmissions}
               excludedSubmissions={excludedSubmissions}
               pairs={allPairs}
+              folderName={activeDataset.title}
+              folderSaved={savedComparisonIds.includes(activeDataset.id)}
               minWordThreshold={minWordThreshold}
               reviewThreshold={reviewThreshold}
-              onOpenImportModal={() => setNewComparisonOpen(true)}
+              onOpenImportModal={openAddSubmissionsToActiveFolder}
               onInspectPair={handleInspectPairFromSubmissions}
               onDeleteSubmission={handleDeleteSubmission}
             />
@@ -734,6 +782,9 @@ export default function App() {
         open={newComparisonOpen}
         onClose={() => setNewComparisonOpen(false)}
         minWordThreshold={minWordThreshold}
+        initialTargetFolderId={initialUploadTargetFolderId}
+        datasets={datasets}
+        savedDatasetIds={savedComparisonIds}
         onUploadCustomDataset={handleUploadCustomDataset}
       />
 

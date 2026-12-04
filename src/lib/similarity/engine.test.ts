@@ -9,6 +9,7 @@ import {
 import { compareAllSubmissions, compareSubmissionPair, tokenizeWithOffsets } from './compare';
 import { computeReviewCounts, filterAndSortPairs } from './filters';
 import { buildComparisonCsv } from './exportCsv';
+import { appendSubmissionsToDataset } from './savedComparisons';
 
 test('triage accepts PDF and Text files only and filters unsupported, empty, and short files below threshold', () => {
   assert.equal(isSupportedFilename('.DS_Store'), false);
@@ -113,6 +114,48 @@ test('highlights shared phrases at the five-word matching threshold', () => {
   assert.ok(
     submissionB.rawText.slice(pair.matches[0].spanB.start, pair.matches[0].spanB.end).includes(commonPhrase)
   );
+});
+
+test('appending submissions keeps existing files and their original PDFs', async () => {
+  const originalPdf = new Blob(['original pdf'], { type: 'application/pdf' });
+  const existing = {
+    id: 'exam-folder',
+    title: 'Midterm',
+    courseCode: 'BIO',
+    workspaceName: 'Workspace',
+    subtitle: 'Local PDF import',
+    sourceLabel: 'PDF similarity analysis',
+    submissions: [
+      {
+        id: 'first',
+        studentName: 'Student One',
+        filename: 'one.pdf',
+        fileType: 'PDF document',
+        sizeBytes: originalPdf.size,
+        rawText: 'first submission',
+        originalFile: originalPdf,
+      },
+    ],
+  };
+  const added = {
+    id: 'second',
+    studentName: 'Student Two',
+    filename: 'two.pdf',
+    fileType: 'PDF document',
+    sizeBytes: 2,
+    rawText: 'second submission',
+  };
+
+  const updated = appendSubmissionsToDataset(existing, [added]);
+
+  assert.deepEqual(
+    updated.submissions.map((submission) => submission.id),
+    ['first', 'second']
+  );
+  const restored = structuredClone(updated);
+  const restoredPdf = restored.submissions[0].originalFile;
+  assert.ok(restoredPdf instanceof Blob);
+  assert.equal(await restoredPdf.text(), 'original pdf');
 });
 
 test('filterAndSortPairs and CSV export respect reviewed state, search, and privacy', () => {

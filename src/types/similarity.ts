@@ -15,6 +15,7 @@ export interface RawSubmissionInput {
   fileType: string;
   sizeBytes: number;
   rawText: string;
+  originalFile?: Blob;
   isSupported?: boolean;
 }
 

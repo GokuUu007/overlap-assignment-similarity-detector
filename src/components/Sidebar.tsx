@@ -134,7 +134,7 @@ export function Sidebar({
             className="absolute left-4 right-4 top-full mt-1.5 z-30 rounded-xl border border-[#E4E5EE] bg-white shadow-lg shadow-slate-900/5 p-1.5"
           >
             <div className="px-2.5 py-1.5 text-[11px] font-medium text-[#71717A]">
-              Comparisons
+              Exam folders
             </div>
             {datasets.map((ds) => {
               const selected = ds.id === activeDataset.id;
@@ -157,7 +157,7 @@ export function Sidebar({
                   <div className="min-w-0 flex-1">
                     <div className="text-[13px] font-medium truncate">{ds.title}</div>
                     <div className="text-[11px] text-[#71717A] truncate">
-                      {ds.courseCode} · {ds.submissions.length} files
+                      {ds.submissions.length} submissions
                     </div>
                   </div>
                   {selected && <Check className="w-4 h-4 text-[#7C5CE6] shrink-0 mt-0.5" />}

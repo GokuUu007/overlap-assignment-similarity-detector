@@ -1,4 +1,4 @@
-import type { AssignmentDataset } from '../../types/similarity';
+import type { AssignmentDataset, RawSubmissionInput } from '../../types/similarity';
 
 export interface SavedComparison {
   id: string;
@@ -17,6 +17,16 @@ const STORE_NAME = 'saved-comparisons';
 const USER_INDEX = 'userId';
 
 let databasePromise: Promise<IDBDatabase> | null = null;
+
+export function appendSubmissionsToDataset(
+  dataset: AssignmentDataset,
+  submissions: RawSubmissionInput[]
+): AssignmentDataset {
+  return {
+    ...dataset,
+    submissions: [...dataset.submissions, ...submissions],
+  };
+}
 
 function openDatabase(): Promise<IDBDatabase> {
   if (!('indexedDB' in window)) {
