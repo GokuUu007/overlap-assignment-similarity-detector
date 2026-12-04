@@ -9,6 +9,7 @@ interface TopBarProps {
 const TAB_LABELS: Record<WorkspaceTab, string> = {
   overview: 'Overview',
   review: 'Similarity review',
+  exams: 'Exams',
   submissions: 'Submissions',
   reports: 'Reports',
 };

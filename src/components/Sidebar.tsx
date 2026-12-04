@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import {
   LayoutGrid,
   Columns2,
+  Folder,
   FolderOpen,
   BarChart3,
   ShieldCheck,
@@ -71,6 +72,7 @@ export function Sidebar({
   }> = [
     { id: 'overview', label: 'Overview', icon: LayoutGrid },
     { id: 'review', label: 'Similarity review', icon: Columns2, badge: needsReviewCount },
+    { id: 'exams', label: 'Exams', icon: Folder, badge: datasets.length },
     { id: 'submissions', label: 'Submissions', icon: FolderOpen },
     { id: 'reports', label: 'Reports', icon: BarChart3 },
   ];

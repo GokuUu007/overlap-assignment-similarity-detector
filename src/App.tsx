@@ -17,6 +17,7 @@ import { AssignmentBanner } from './components/AssignmentBanner';
 import { KpiStrip } from './components/KpiStrip';
 import { ExcludedTriagePanel } from './components/ExcludedTriagePanel';
 import { ComparisonWorkspace } from './components/ComparisonWorkspace';
+import { ExamsView } from './components/ExamsView';
 import { SubmissionsView } from './components/SubmissionsView';
 import { ReportsView } from './components/ReportsView';
 import { NewComparisonModal } from './components/NewComparisonModal';
@@ -47,6 +48,10 @@ const PAGE_COPY: Record<WorkspaceTab, { title: string; subtitle: string }> = {
   review: {
     title: 'Similarity review',
     subtitle: "Find what's shared. Focus on what matters.",
+  },
+  exams: {
+    title: 'Exam folders',
+    subtitle: 'Browse exam folders and manage their submissions.',
   },
   submissions: {
     title: 'Your submissions',
@@ -458,6 +463,53 @@ export default function App() {
     setNewComparisonOpen(true);
   };
 
+  const openAddSubmissionsToFolder = (datasetId: string) => {
+    setInitialUploadTargetFolderId(datasetId);
+    setNewComparisonOpen(true);
+  };
+
+  const handleOpenExamFolder = (datasetId: string) => {
+    handleSelectDataset(datasetId);
+    setActiveTab('submissions');
+  };
+
+  const handleSaveExamFolder = async (datasetId: string) => {
+    const dataset = datasets.find((item) => item.id === datasetId);
+    if (!dataset || !user?.id) {
+      setComparisonStorageError('Could not save this exam folder. Please sign in and try again.');
+      return;
+    }
+
+    const existing = savedComparisonsByDataset[datasetId];
+    const isActiveDataset = activeDataset.id === datasetId;
+    const comparison: SavedComparison = {
+      id: `${user.id}:${dataset.id}`,
+      userId: user.id,
+      dataset,
+      reviewThreshold: existing?.reviewThreshold ?? (isActiveDataset ? reviewThreshold : 40),
+      minWordThreshold: existing?.minWordThreshold ?? (isActiveDataset ? minWordThreshold : 30),
+      boilerplateEnabled: existing?.boilerplateEnabled ?? (isActiveDataset && boilerplateEnabled),
+      boilerplateText: existing?.boilerplateText ?? (isActiveDataset ? boilerplateText : ''),
+      reviewedPairIds: existing?.reviewedPairIds ?? reviewedByDataset[datasetId] ?? [],
+    };
+
+    try {
+      await saveComparison(comparison);
+      setSavedComparisonsByDataset((previous) => ({
+        ...previous,
+        [datasetId]: comparison,
+      }));
+      setSavedComparisonIds((previous) =>
+        previous.includes(datasetId) ? previous : [...previous, datasetId]
+      );
+      setComparisonStorageError('');
+    } catch (error) {
+      setComparisonStorageError(
+        error instanceof Error ? error.message : 'Could not save this exam folder on this device.'
+      );
+    }
+  };
+
   const handleDeleteSubmission = (submissionId: string) => {
     const deletedPairIds = new Set(
       allPairs
@@ -719,6 +771,18 @@ export default function App() {
               reviewedPairIds={reviewedPairIds}
               onToggleReviewed={handleToggleReviewed}
               onExportCsv={handleExportCsv}
+            />
+          )}
+
+          {activeTab === 'exams' && (
+            <ExamsView
+              datasets={datasets}
+              activeDatasetId={activeDataset.id}
+              savedDatasetIds={savedComparisonIds}
+              onCreateFolder={openNewExamFolder}
+              onOpenFolder={handleOpenExamFolder}
+              onAddSubmissions={openAddSubmissionsToFolder}
+              onSaveFolder={handleSaveExamFolder}
             />
           )}
 
