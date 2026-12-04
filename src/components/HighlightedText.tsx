@@ -71,8 +71,8 @@ export function HighlightedText({
           aria-label={`Jump to Match ${match.index}, ${match.matchedWords} matched words`}
           className={`inline text-left align-baseline [box-decoration-break:clone] rounded-[3px] px-1 py-[1px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C5CE6] ${
             isActive
-              ? 'bg-[#FDE5A8] text-[#4A2E07] underline decoration-[#D97706]/70 decoration-2 underline-offset-[3px]'
-              : 'bg-[#FDF3D7] text-[#5C3D10] hover:bg-[#FCE9BA]'
+              ? 'bg-[#FCD34D] text-[#4A2E07] underline decoration-[#B45309]/80 decoration-2 underline-offset-[3px]'
+              : 'bg-[#FDE68A] text-[#5C3D10] hover:bg-[#FCD34D]'
           }`}
         >
           {seg}

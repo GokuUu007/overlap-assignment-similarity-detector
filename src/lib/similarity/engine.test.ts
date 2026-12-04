@@ -6,7 +6,7 @@ import {
   isSupportedFilename,
   triageAllSubmissions,
 } from './triage';
-import { compareAllSubmissions, tokenizeWithOffsets } from './compare';
+import { compareAllSubmissions, compareSubmissionPair, tokenizeWithOffsets } from './compare';
 import { computeReviewCounts, filterAndSortPairs } from './filters';
 import { buildComparisonCsv } from './exportCsv';
 
@@ -82,6 +82,37 @@ test('character offsets align back to original text slices without corrupting pu
   assert.equal(text.slice(tokens[0].start, tokens[0].end), 'Urban');
   assert.equal(text.slice(tokens[6].start, tokens[6].end), 'role');
   assert.equal(text.slice(tokens[7].start, tokens[7].end), 'Second');
+});
+
+test('highlights shared phrases at the five-word matching threshold', () => {
+  const commonPhrase = 'learners develop stronger writing skills through practice';
+  const submissionA = {
+    id: 'student-a',
+    studentName: 'Student A',
+    filename: 'student-a.txt',
+    fileType: 'Text document',
+    sizeBytes: 100,
+    rawText: `Alpha sample documents how ${commonPhrase} amid individual supporting evidence and observations about learning habits.`,
+    wordCount: 17,
+    status: 'valid' as const,
+  };
+  const submissionB = {
+    ...submissionA,
+    id: 'student-b',
+    studentName: 'Student B',
+    filename: 'student-b.txt',
+    rawText: `Different example explains why ${commonPhrase} alongside distinct details and arguments about education today.`,
+  };
+
+  const pair = compareSubmissionPair(submissionA, submissionB);
+
+  assert.equal(pair.matches.length, 1);
+  assert.ok(
+    submissionA.rawText.slice(pair.matches[0].spanA.start, pair.matches[0].spanA.end).includes(commonPhrase)
+  );
+  assert.ok(
+    submissionB.rawText.slice(pair.matches[0].spanB.start, pair.matches[0].spanB.end).includes(commonPhrase)
+  );
 });
 
 test('filterAndSortPairs and CSV export respect reviewed state, search, and privacy', () => {

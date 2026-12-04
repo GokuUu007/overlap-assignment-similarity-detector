@@ -533,7 +533,7 @@ export function ComparisonWorkspace({
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2 text-[12px] text-[#71717A]">
                     <span
-                      className="w-3 h-3 rounded-[3px] bg-[#FDF0D5] border border-[#EBC98A] inline-block shrink-0"
+                      className="w-3 h-3 rounded-[3px] bg-[#FDE68A] border border-[#D97706] inline-block shrink-0"
                       aria-hidden="true"
                     />
                     <span>

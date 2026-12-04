@@ -177,13 +177,11 @@ export function compareSubmissionPair(
     }
   }
 
-  // Deduplicate overlapping clusters on A and exclude short < 8-word shared titles/headers
+  // Deduplicate overlapping clusters on A; every cluster contains a matched shingle.
   const nonOverlappingClusters: TokenCluster[] = [];
   clusters.sort((a, b) => a.aStart - b.aStart || b.aEnd - b.aStart - (a.aEnd - a.aStart));
 
   for (const c of clusters) {
-    const wordLen = Math.min(c.aEnd - c.aStart + 1, c.bEnd - c.bStart + 1);
-    if (wordLen < 8) continue;
     const prev = nonOverlappingClusters[nonOverlappingClusters.length - 1];
     if (!prev) {
       nonOverlappingClusters.push(c);
